@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Sleep Cycle Calc — calculate ideal bedtimes and wake-up times from 90-minute sleep cycles with offline calendar bedtime reminders. Private, free, no ads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sleep Cycle Calc">
+  <meta property="og:description" content="Find optimal bedtimes and wake-up windows using 90-minute sleep cycles, plus one-tap .ics bedtime reminders. 100% offline and private.">
+  <title>Sleep Cycle Calc</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <div id="crashBanner" class="crash-banner" role="alert" hidden>
+    <p id="crashMessage"></p>
+    <button id="crashReset" type="button"></button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="title-row">
+          <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6a8.5 8.5 0 1 0 10.6 10.6Z"/>
+            <circle cx="17" cy="6" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          <h1 id="appTitle" data-text="appTitle">Sleep Cycle Calc</h1>
+        </div>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001</small>
+          <span class="beta-tag">· Beta</span>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="planner-grid" aria-label="Sleep cycle planner">
+      <div class="controls-card">
+        <div class="mode-switch" role="tablist" aria-label="Calculation mode">
+          <button id="modeWake" class="mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="wake" data-text="modeWake">Wake at</button>
+          <button id="modeBed" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="bed" data-text="modeBed">Sleep at</button>
+          <button id="modeNow" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="now" data-text="modeNow">Sleep now</button>
+        </div>
+
+        <div id="timePanel" class="time-panel">
+          <div class="time-label-row">
+            <label id="timeLabel" for="timeInput" data-text="labelWake">I want to wake up at</label>
+            <span id="cycleHint" class="cycle-hint" dir="ltr">90m / cycle</span>
+          </div>
+
+          <div class="time-picker-row" dir="ltr">
+            <button id="stepDown" class="step-btn" type="button" aria-label="−15 min">−15m</button>
+            <input id="timeInput" class="time-input" type="time" value="07:00" step="60" aria-describedby="timeLabel">
+            <button id="stepUp" class="step-btn" type="button" aria-label="+15 min">+15m</button>
+          </div>
+
+          <div id="presetRow" class="preset-row" dir="ltr" role="group" aria-label="Quick time presets"></div>
+        </div>
+
+        <div id="nowPanel" class="now-panel" hidden>
+          <span class="now-label" data-text="nowLabel">Going to bed right now</span>
+          <output id="nowClock" class="now-clock" dir="ltr">--:--</output>
+          <span id="nowSub" class="now-sub"></span>
+        </div>
+
+        <div class="latency-row">
+          <span class="latency-label" id="latencyLabel" data-text="latencyLabel">Fall asleep in</span>
+          <div class="latency-pills" role="group" aria-labelledby="latencyLabel" dir="ltr">
+            <button class="pill-btn" type="button" data-latency="10">10m</button>
+            <button class="pill-btn is-active" type="button" data-latency="15">15m</button>
+            <button class="pill-btn" type="button" data-latency="20">20m</button>
+            <button class="pill-btn" type="button" data-latency="30">30m</button>
+          </div>
+        </div>
+
+        <div id="timelineCard" class="timeline-card" aria-hidden="false">
+          <div class="timeline-head">
+            <span id="timelineTitle" class="timeline-title"></span>
+            <span id="timelineRange" class="timeline-range" dir="ltr"></span>
+          </div>
+          <svg id="cycleSvg" class="cycle-svg" viewBox="0 0 600 96" role="img" aria-label="Sleep cycle timeline"></svg>
+          <div class="timeline-legend">
+            <span class="legend-item"><i class="swatch swatch-latency"></i><span data-text="legendLatency">Wind-down</span></span>
+            <span class="legend-item"><i class="swatch swatch-cycle"></i><span data-text="legendCycle">90m cycle</span></span>
+            <span class="legend-item"><i class="swatch swatch-target"></i><span data-text="legendSelected">Selected</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-column">
+        <div class="results-head">
+          <h2 id="resultsTitle" class="results-title" data-text="resultsWake">Suggested bedtimes</h2>
+          <p id="resultsHint" class="results-hint" data-text="resultsHint">Tap a card to preview its cycle timeline and reminder.</p>
+        </div>
+
+        <div id="resultsGrid" class="results-grid" role="radiogroup" aria-labelledby="resultsTitle"></div>
+
+        <div class="reminder-card" id="reminderCard">
+          <div class="reminder-top">
+            <div class="reminder-summary">
+              <span class="reminder-kicker" id="reminderKicker" data-text="reminderTitle">Bedtime reminder</span>
+              <strong id="reminderText" class="reminder-text" dir="ltr">--:--</strong>
+              <span id="reminderNote" class="reminder-note"></span>
+            </div>
+            <div class="reminder-controls">
+              <label class="lead-label" for="reminderLead" data-text="leadLabel">Alert</label>
+              <select id="reminderLead" class="lead-select">
+                <option value="0" data-text="lead0">At time</option>
+                <option value="15" selected data-text="lead15">15 min before</option>
+                <option value="30" data-text="lead30">30 min before</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="reminder-options">
+            <label class="check-row">
+              <input id="repeatDaily" type="checkbox">
+              <span data-text="repeatDaily">Repeat daily in calendar</span>
+            </label>
+            <label class="check-row">
+              <input id="chimeEnabled" type="checkbox">
+              <span data-text="chimeEnabled">Soft chime (while open)</span>
+            </label>
+          </div>
+
+          <div class="reminder-actions">
+            <button id="exportIcs" class="btn-primary" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>
+              </svg>
+              <span data-text="exportIcs">Add to Calendar (.ics)</span>
+            </button>
+            <button id="toggleTimer" class="btn-secondary" type="button" data-text="timerStart">Start live reminder</button>
+            <button id="shareBtn" class="btn-secondary" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              <span data-text="shareBtn">Share</span>
+            </button>
+          </div>
+
+          <div id="liveBanner" class="live-banner" role="status" aria-live="polite" hidden>
+            <span id="liveCountdown" dir="ltr">00:00:00</span>
+            <span id="liveStatusText"></span>
+          </div>
+
+          <p class="reminder-caveat" data-text="reminderCaveat">Browser tabs may pause when locked. Use Calendar (.ics) for a reliable system notification.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="pref-panel">
+      <div class="pref-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <div class="pref-row">
+        <label for="themeSelect" data-text="themeLabel">Appearance</label>
+        <select id="themeSelect">
+          <option value="auto" data-text="themeAuto">Auto</option>
+          <option value="light" data-text="themeLight">Paper Light</option>
+          <option value="dark" data-text="themeDark">Calm Night</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <label for="clockFmt" data-text="clockFmtLabel">Clock format</label>
+        <select id="clockFmt">
+          <option value="auto" data-text="clockAuto">Auto</option>
+          <option value="24h" data-text="clock24">24-hour</option>
+          <option value="12h" data-text="clock12">12-hour</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <label for="cycleMinInput" data-text="cycleLengthLabel">Cycle length (min)</label>
+        <input id="cycleMinInput" type="number" min="80" max="110" step="5" value="90">
+      </div>
+    </div>
+
+    <h3 data-text="howTitle">How it works</h3>
+    <p data-text="howBody1">A typical sleep cycle averages **90 minutes**. Waking near the end of a cycle helps reduce grogginess compared to waking mid-cycle.</p>
+    <p data-text="howBody2">This calculator adds your **fall-asleep buffer** (default 15 minutes) to suggest 3 to 6 full cycles. Most adults aim for **5 to 6 cycles** (7.5–9 hours).</p>
+    <p class="disclaimer" data-text="disclaimer">Estimates are for everyday planning only and are not medical advice. Individual sleep cycles typically range from 80 to 110 minutes.</p>
+
+    <h3 data-text="backupTitle">Settings &amp; Backup</h3>
+    <p data-text="backupHint">All preferences stay on this device. Export a JSON backup or restore it anytime.</p>
+    <div class="backup-actions">
+      <button id="exportJson" class="btn-secondary" type="button" data-text="exportJson">Export JSON</button>
+      <label class="btn-secondary file-label" for="importJson" data-text="importJson">Import JSON</label>
+      <input id="importJson" type="file" accept=".json,application/json" hidden>
+      <button id="resetPrefs" class="btn-danger-outline" type="button" data-text="resetPrefs">Reset defaults</button>
+    </div>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="sleep-cycle.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sleep-cycle&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden></button>
+  </div>
+</body>
+</html>
