@@ -65,3 +65,11 @@ node tools/preview.mjs
 ## 已知限制與下一步
 - 純靜態網頁無法於 iOS Safari 鎖屏或關閉分頁後保證背景鬧鈴，已在介面明示並提供 `.ics` 行事曆匯出作為可靠替代方案。
 - 下一步：交由「**GH 發布員**」依序執行 `gh repo create sleep-cycle`、推送 `main`、啟用 Pages、線上驗收與投遞 `directory-queue`（`sleep-cycle`、`v001`、Beta 標籤）。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T15:21:30.092Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/sleep-cycle（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/sleep-cycle/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs sleep-cycle --sync --queue` 投遞至 `webApps` 待合批收錄。
