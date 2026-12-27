@@ -1,0 +1,4099 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Sleep Cycle Calc — calculate ideal bedtimes and wake-up times from 90-minute sleep cycles with offline calendar bedtime reminders. Private, free, no ads.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Sleep Cycle Calc">
+  <meta property="og:description" content="Find optimal bedtimes and wake-up windows using 90-minute sleep cycles, plus one-tap .ics bedtime reminders. 100% offline and private.">
+  <title>Sleep Cycle Calc</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f2ec;
+  --surface: #fffdf8;
+  --surface-subtle: #ebe7de;
+  --ink: #212a36;
+  --ink-soft: #515f6e;
+  --accent: #2c4a5e;
+  --accent-ink: #f6f4ee;
+  --accent-soft: #e3ebf0;
+  --optimal: #2e5d4e;
+  --optimal-soft: #e3eee9;
+  --line: #dad5c9;
+  --danger: #9c3832;
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 28px;
+  --shadow: 0 1px 2px rgba(33, 42, 54, 0.04), 0 8px 24px rgba(33, 42, 54, 0.04);
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #161b24;
+  --surface: #1f2633;
+  --surface-subtle: #283142;
+  --ink: #ece8df;
+  --ink-soft: #a5b4c6;
+  --accent: #95b8cf;
+  --accent-ink: #121821;
+  --accent-soft: #263847;
+  --optimal: #84c0ab;
+  --optimal-soft: #1f332e;
+  --line: #333e52;
+  --danger: #e48c85;
+  --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161b24;
+    --surface: #1f2633;
+    --surface-subtle: #283142;
+    --ink: #ece8df;
+    --ink-soft: #a5b4c6;
+    --accent: #95b8cf;
+    --accent-ink: #121821;
+    --accent-soft: #263847;
+    --optimal: #84c0ab;
+    --optimal-soft: #1f332e;
+    --line: #333e52;
+    --danger: #e48c85;
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+    color-scheme: dark;
+  }
+}
+
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(24px, 3.8svh, 48px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 16px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(14px, env(safe-area-inset-right, 0px))
+    max(20px, env(safe-area-inset-bottom, 0px))
+    max(14px, env(safe-area-inset-left, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.crash-banner {
+  width: min(100%, 66rem);
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1.5px solid var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.crash-banner[hidden] { display: none; }
+.crash-banner p { margin: 0; font-size: 0.92rem; }
+
+.shell {
+  width: min(100%, 66rem);
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 6px;
+}
+.brand-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.brand-mark {
+  color: var(--accent);
+  flex: 0 0 auto;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(1.15rem, 2.6vw, 1.45rem);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.meta-line {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.meta-line small { font-size: inherit; }
+.beta-tag { font-weight: 500; }
+.byline { opacity: 0.88; }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+button, select, input, #offline, .file-label {
+  font: inherit;
+  color: inherit;
+}
+
+button, select, #offline, .file-label {
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  border-radius: 11px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.08s ease;
+}
+
+button:active, .file-label:active { transform: translateY(1px); }
+button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.icon-btn:hover { background: var(--surface-subtle); }
+
+/* Main responsive layout */
+.planner-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (min-width: 880px) {
+  .planner-grid {
+    grid-template-columns: minmax(320px, 0.92fr) minmax(0, 1.08fr);
+    gap: 20px;
+  }
+}
+
+.controls-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Segmented mode switch */
+.mode-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-subtle);
+  border-radius: 13px;
+}
+.mode-btn {
+  background: transparent;
+  border: 0;
+  padding: 8px 6px;
+  font-size: 0.92rem;
+  font-weight: 560;
+  color: var(--ink-soft);
+  border-radius: 10px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.mode-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-weight: 650;
+}
+
+/* Time picker panel */
+.time-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.time-panel[hidden], .now-panel[hidden] { display: none; }
+
+.time-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.time-label-row label {
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.cycle-hint {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-picker-row {
+  display: grid;
+  grid-template-columns: minmax(52px, auto) minmax(0, 1fr) minmax(52px, auto);
+  gap: 8px;
+  align-items: stretch;
+}
+.step-btn {
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 0 8px;
+  min-width: 52px;
+}
+.step-btn:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+.time-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--bg);
+  text-align: center;
+  font-size: clamp(1.25rem, 4.6vw, 1.95rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.time-input::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  margin-inline-start: 2px;
+  padding: 0;
+}
+.time-input:focus {
+  border-color: var(--accent);
+}
+
+.preset-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.preset-btn {
+  min-height: 44px;
+  padding: 4px 2px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  font-weight: 550;
+  white-space: nowrap;
+}
+.preset-btn:hover { background: var(--surface-subtle); color: var(--ink); }
+.preset-btn.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* Sleep now panel */
+.now-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+  gap: 4px;
+}
+.now-label { font-size: 0.88rem; color: var(--ink-soft); }
+.now-clock {
+  font-size: clamp(2.1rem, 7vw, 2.75rem);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+.now-sub { font-size: 0.82rem; color: var(--ink-soft); }
+
+/* Fall asleep latency row */
+.latency-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+.latency-label {
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.latency-pills {
+  display: flex;
+  gap: 6px;
+}
+.pill-btn {
+  min-width: 46px;
+  min-height: 44px;
+  padding: 0 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  font-weight: 550;
+}
+.pill-btn.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* SVG Timeline */
+.timeline-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.timeline-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+}
+.timeline-title { font-weight: 600; color: var(--ink); }
+.timeline-range { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cycle-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.timeline-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.legend-item { display: inline-flex; align-items: center; gap: 5px; }
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.swatch-latency { border: 1.5px dashed var(--ink-soft); background: transparent; }
+.swatch-cycle { background: var(--line); }
+.swatch-target { background: var(--accent); }
+
+/* Results Column */
+.results-column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.results-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-inline: 2px;
+}
+.results-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.results-hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+}
+
+.results-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 440px) {
+  .controls-card { padding: 13px; }
+  .time-picker-row { gap: 6px; }
+  .time-input { font-size: 1.18rem; padding: 6px 6px; }
+  .step-btn { min-width: 48px; padding: 0 6px; font-size: 0.8rem; }
+  .preset-btn { font-size: 0.78rem; }
+  .result-card { padding: 12px; min-height: 102px; }
+}
+@media (max-width: 360px) {
+  .results-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.result-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 14px;
+  min-height: 108px;
+  text-align: start;
+  background: var(--surface);
+  border: 1.5px solid var(--line);
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+  width: 100%;
+  min-width: 0;
+}
+.result-card:hover {
+  border-color: var(--accent);
+}
+.result-card.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.result-card-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.cycle-badge {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.quality-tag {
+  font-size: 0.72rem;
+  font-weight: 650;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  color: var(--ink-soft);
+}
+.quality-tag.is-optimal {
+  background: var(--optimal-soft);
+  color: var(--optimal);
+}
+.result-time {
+  font-size: clamp(1.45rem, 4.5vw, 1.95rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  user-select: text;
+}
+.result-meta {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+/* Reminder panel */
+.reminder-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.reminder-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.reminder-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+.reminder-kicker {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.reminder-text {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reminder-note {
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.reminder-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+.lead-label {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.lead-select {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  padding: 0 10px;
+  font-size: 0.88rem;
+  min-width: 124px;
+  max-width: 100%;
+}
+
+.reminder-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.check-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.check-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
+
+.reminder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.btn-primary, .btn-secondary, .btn-danger-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 14px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  flex: 1 1 11rem;
+}
+.btn-primary:hover { filter: brightness(1.06); }
+.btn-secondary {
+  background: var(--surface-subtle);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  flex: 1 1 8.5rem;
+}
+.btn-secondary:hover { border-color: var(--accent); }
+.btn-secondary.is-running {
+  background: var(--optimal-soft);
+  border-color: var(--optimal);
+  color: var(--optimal);
+}
+.btn-danger-outline {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+.btn-danger-outline:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
+
+.live-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--optimal-soft);
+  border: 1px solid var(--optimal);
+  color: var(--optimal);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  flex-wrap: wrap;
+}
+.live-banner[hidden] { display: none; }
+
+.reminder-caveat {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+/* Dialog / Help */
+dialog {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  width: min(94vw, 31rem);
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 20px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+}
+dialog::backdrop { background: rgba(20, 26, 34, 0.48); }
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+h2 { margin: 0; font-size: 1.18rem; }
+h3 { margin: 1.1rem 0 0.35rem; font-size: 0.96rem; }
+dialog p { margin: 0.3rem 0; font-size: 0.92rem; line-height: 1.55; }
+.disclaimer { color: var(--ink-soft); font-size: 0.86rem; }
+
+.pref-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  margin-bottom: 12px;
+}
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pref-row label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+.pref-row select, .pref-row input[type="number"] {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 10px;
+  min-height: 44px;
+  font-size: 0.94rem;
+}
+#language {
+  min-width: max(7.4rem, 132px);
+  max-width: 100%;
+  white-space: nowrap;
+}
+#cycleMinInput {
+  width: 92px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.file-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#update[hidden] { display: none; }
+#update {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.9rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#offline small { font-weight: 400; color: var(--ink-soft); }
+
+/* Version history */
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.9rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-subtle);
+  color: inherit;
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 11px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; }
+#versions [hidden] { display: none; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.3rem;
+  padding-top: 0.9rem;
+  font-size: 0.88rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Top Layer Toast / Undo (R098) */
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.9rem;
+  max-width: min(92vw, 26rem);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+#toast:popover-open, #toast.show {
+  opacity: 1;
+  pointer-events: auto;
+}
+#toastUndo {
+  min-height: 36px;
+  min-width: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+#toastUndo[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <div id="crashBanner" class="crash-banner" role="alert" hidden>
+    <p id="crashMessage"></p>
+    <button id="crashReset" type="button"></button>
+  </div>
+
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="title-row">
+          <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20.4 14.2A8.5 8.5 0 0 1 9.8 3.6a8.5 8.5 0 1 0 10.6 10.6Z"/>
+            <circle cx="17" cy="6" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          <h1 id="appTitle" data-text="appTitle">Sleep Cycle Calc</h1>
+        </div>
+        <span class="meta-line" dir="ltr">
+          <small id="version">v001</small>
+          <span class="beta-tag">· Beta</span>
+          <span class="byline">by TaiOne</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button id="help" class="icon-btn" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="planner-grid" aria-label="Sleep cycle planner">
+      <div class="controls-card">
+        <div class="mode-switch" role="tablist" aria-label="Calculation mode">
+          <button id="modeWake" class="mode-btn is-active" type="button" role="tab" aria-selected="true" data-mode="wake" data-text="modeWake">Wake at</button>
+          <button id="modeBed" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="bed" data-text="modeBed">Sleep at</button>
+          <button id="modeNow" class="mode-btn" type="button" role="tab" aria-selected="false" data-mode="now" data-text="modeNow">Sleep now</button>
+        </div>
+
+        <div id="timePanel" class="time-panel">
+          <div class="time-label-row">
+            <label id="timeLabel" for="timeInput" data-text="labelWake">I want to wake up at</label>
+            <span id="cycleHint" class="cycle-hint" dir="ltr">90m / cycle</span>
+          </div>
+
+          <div class="time-picker-row" dir="ltr">
+            <button id="stepDown" class="step-btn" type="button" aria-label="−15 min">−15m</button>
+            <input id="timeInput" class="time-input" type="time" value="07:00" step="60" aria-describedby="timeLabel">
+            <button id="stepUp" class="step-btn" type="button" aria-label="+15 min">+15m</button>
+          </div>
+
+          <div id="presetRow" class="preset-row" dir="ltr" role="group" aria-label="Quick time presets"></div>
+        </div>
+
+        <div id="nowPanel" class="now-panel" hidden>
+          <span class="now-label" data-text="nowLabel">Going to bed right now</span>
+          <output id="nowClock" class="now-clock" dir="ltr">--:--</output>
+          <span id="nowSub" class="now-sub"></span>
+        </div>
+
+        <div class="latency-row">
+          <span class="latency-label" id="latencyLabel" data-text="latencyLabel">Fall asleep in</span>
+          <div class="latency-pills" role="group" aria-labelledby="latencyLabel" dir="ltr">
+            <button class="pill-btn" type="button" data-latency="10">10m</button>
+            <button class="pill-btn is-active" type="button" data-latency="15">15m</button>
+            <button class="pill-btn" type="button" data-latency="20">20m</button>
+            <button class="pill-btn" type="button" data-latency="30">30m</button>
+          </div>
+        </div>
+
+        <div id="timelineCard" class="timeline-card" aria-hidden="false">
+          <div class="timeline-head">
+            <span id="timelineTitle" class="timeline-title"></span>
+            <span id="timelineRange" class="timeline-range" dir="ltr"></span>
+          </div>
+          <svg id="cycleSvg" class="cycle-svg" viewBox="0 0 600 96" role="img" aria-label="Sleep cycle timeline"></svg>
+          <div class="timeline-legend">
+            <span class="legend-item"><i class="swatch swatch-latency"></i><span data-text="legendLatency">Wind-down</span></span>
+            <span class="legend-item"><i class="swatch swatch-cycle"></i><span data-text="legendCycle">90m cycle</span></span>
+            <span class="legend-item"><i class="swatch swatch-target"></i><span data-text="legendSelected">Selected</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="results-column">
+        <div class="results-head">
+          <h2 id="resultsTitle" class="results-title" data-text="resultsWake">Suggested bedtimes</h2>
+          <p id="resultsHint" class="results-hint" data-text="resultsHint">Tap a card to preview its cycle timeline and reminder.</p>
+        </div>
+
+        <div id="resultsGrid" class="results-grid" role="radiogroup" aria-labelledby="resultsTitle"></div>
+
+        <div class="reminder-card" id="reminderCard">
+          <div class="reminder-top">
+            <div class="reminder-summary">
+              <span class="reminder-kicker" id="reminderKicker" data-text="reminderTitle">Bedtime reminder</span>
+              <strong id="reminderText" class="reminder-text" dir="ltr">--:--</strong>
+              <span id="reminderNote" class="reminder-note"></span>
+            </div>
+            <div class="reminder-controls">
+              <label class="lead-label" for="reminderLead" data-text="leadLabel">Alert</label>
+              <select id="reminderLead" class="lead-select">
+                <option value="0" data-text="lead0">At time</option>
+                <option value="15" selected data-text="lead15">15 min before</option>
+                <option value="30" data-text="lead30">30 min before</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="reminder-options">
+            <label class="check-row">
+              <input id="repeatDaily" type="checkbox">
+              <span data-text="repeatDaily">Repeat daily in calendar</span>
+            </label>
+            <label class="check-row">
+              <input id="chimeEnabled" type="checkbox">
+              <span data-text="chimeEnabled">Soft chime (while open)</span>
+            </label>
+          </div>
+
+          <div class="reminder-actions">
+            <button id="exportIcs" class="btn-primary" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"/>
+                <path d="M16 2v4M8 2v4M3 10h18M12 14v4M10 16h4"/>
+              </svg>
+              <span data-text="exportIcs">Add to Calendar (.ics)</span>
+            </button>
+            <button id="toggleTimer" class="btn-secondary" type="button" data-text="timerStart">Start live reminder</button>
+            <button id="shareBtn" class="btn-secondary" type="button">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/>
+                <polyline points="16 6 12 2 8 6"/>
+                <line x1="12" y1="2" x2="12" y2="15"/>
+              </svg>
+              <span data-text="shareBtn">Share</span>
+            </button>
+          </div>
+
+          <div id="liveBanner" class="live-banner" role="status" aria-live="polite" hidden>
+            <span id="liveCountdown" dir="ltr">00:00:00</span>
+            <span id="liveStatusText"></span>
+          </div>
+
+          <p class="reminder-caveat" data-text="reminderCaveat">Browser tabs may pause when locked. Use Calendar (.ics) for a reliable system notification.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" class="icon-btn" aria-label="Close">×</button>
+    </form>
+
+    <div class="pref-panel">
+      <div class="pref-row">
+        <label for="language" data-text="language">Language</label>
+        <select id="language" aria-label="Language"></select>
+      </div>
+      <div class="pref-row">
+        <label for="themeSelect" data-text="themeLabel">Appearance</label>
+        <select id="themeSelect">
+          <option value="auto" data-text="themeAuto">Auto</option>
+          <option value="light" data-text="themeLight">Paper Light</option>
+          <option value="dark" data-text="themeDark">Calm Night</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <label for="clockFmt" data-text="clockFmtLabel">Clock format</label>
+        <select id="clockFmt">
+          <option value="auto" data-text="clockAuto">Auto</option>
+          <option value="24h" data-text="clock24">24-hour</option>
+          <option value="12h" data-text="clock12">12-hour</option>
+        </select>
+      </div>
+      <div class="pref-row">
+        <label for="cycleMinInput" data-text="cycleLengthLabel">Cycle length (min)</label>
+        <input id="cycleMinInput" type="number" min="80" max="110" step="5" value="90">
+      </div>
+    </div>
+
+    <h3 data-text="howTitle">How it works</h3>
+    <p data-text="howBody1">A typical sleep cycle averages **90 minutes**. Waking near the end of a cycle helps reduce grogginess compared to waking mid-cycle.</p>
+    <p data-text="howBody2">This calculator adds your **fall-asleep buffer** (default 15 minutes) to suggest 3 to 6 full cycles. Most adults aim for **5 to 6 cycles** (7.5–9 hours).</p>
+    <p class="disclaimer" data-text="disclaimer">Estimates are for everyday planning only and are not medical advice. Individual sleep cycles typically range from 80 to 110 minutes.</p>
+
+    <h3 data-text="backupTitle">Settings &amp; Backup</h3>
+    <p data-text="backupHint">All preferences stay on this device. Export a JSON backup or restore it anytime.</p>
+    <div class="backup-actions">
+      <button id="exportJson" class="btn-secondary" type="button" data-text="exportJson">Export JSON</button>
+      <label class="btn-secondary file-label" for="importJson" data-text="importJson">Import JSON</label>
+      <input id="importJson" type="file" accept=".json,application/json" hidden>
+      <button id="resetPrefs" class="btn-danger-outline" type="button" data-text="resetPrefs">Reset defaults</button>
+    </div>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=sleep-cycle&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" hidden></button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "appTitle": "Sleep Cycle Calc",
+    "modeWake": "Wake at",
+    "modeBed": "Sleep at",
+    "modeNow": "Sleep now",
+    "labelWake": "I want to wake up at",
+    "labelBed": "I plan to sleep at",
+    "nowLabel": "Going to bed right now",
+    "nowSub": "Updates every minute",
+    "latencyLabel": "Fall asleep in",
+    "legendLatency": "Wind-down",
+    "legendCycle": "Cycle",
+    "legendSelected": "Selected",
+    "resultsWake": "Suggested bedtimes",
+    "resultsBed": "Suggested wake-up times",
+    "resultsHint": "Tap a card to preview its timeline and set a reminder.",
+    "reminderTitle": "Bedtime reminder",
+    "reminderWakeTitle": "Wake-up reminder",
+    "leadLabel": "Alert",
+    "lead0": "At time",
+    "lead15": "15 min before",
+    "lead30": "30 min before",
+    "repeatDaily": "Repeat daily in calendar",
+    "chimeEnabled": "Soft chime (while open)",
+    "exportIcs": "Add to Calendar (.ics)",
+    "timerStart": "Start live reminder",
+    "timerStop": "Stop reminder",
+    "shareBtn": "Share",
+    "reminderCaveat": "Browser tabs may pause when locked. Use Calendar (.ics) for a reliable system notification.",
+    "themeLabel": "Appearance",
+    "themeAuto": "Auto",
+    "themeLight": "Paper Light",
+    "themeDark": "Calm Night",
+    "clockFmtLabel": "Clock format",
+    "clockAuto": "Auto",
+    "clock24": "24-hour",
+    "clock12": "12-hour",
+    "cycleLengthLabel": "Cycle length (min)",
+    "howTitle": "How it works",
+    "howBody1": "A typical sleep cycle averages **90 minutes**. Waking near the end of a cycle helps reduce grogginess compared to waking mid-cycle.",
+    "howBody2": "This calculator adds your **fall-asleep buffer** (default 15 minutes) to suggest 3 to 6 full cycles. Most adults aim for **5 to 6 cycles** (7.5–9 hours).",
+    "disclaimer": "Estimates are for everyday planning only and are not medical advice. Individual sleep cycles typically range from 80 to 110 minutes.",
+    "backupTitle": "Settings & Backup",
+    "backupHint": "All preferences stay on this device. Export a JSON backup or restore it anytime.",
+    "exportJson": "Export JSON",
+    "importJson": "Import JSON",
+    "resetPrefs": "Reset defaults",
+    "cyclesUnit": "{n} cycles",
+    "optimalTag": "Optimal",
+    "fullRestTag": "Full rest",
+    "shortTag": "Short",
+    "minTag": "Minimum",
+    "sleepTotal": "{h}h {m}m sleep",
+    "cycleHintFmt": "{c}m / cycle",
+    "reminderAlertAt": "Alert at {t}",
+    "reminderAlertNow": "Alert right at {t}",
+    "reminderLiveRunning": "Keep this tab open for alert",
+    "reminderLiveReached": "Time to wind down",
+    "icsTitleBed": "Bedtime reminder ({c} cycles)",
+    "icsTitleWake": "Wake up ({c} cycles)",
+    "icsDesc": "Planned via Sleep Cycle Calc: {c} cycles ({h}h {m}m sleep, {l}m to fall asleep).",
+    "icsDownloaded": "Calendar reminder (.ics) saved.",
+    "shareSummaryWake": "Sleep Cycle Calc · Wake at {target} → Sleep at {t} ({c} cycles, {h}h {m}m sleep, {l}m to fall asleep)",
+    "shareSummaryBed": "Sleep Cycle Calc · Sleep at {target} → Wake at {t} ({c} cycles, {h}h {m}m sleep, {l}m to fall asleep)",
+    "shareCopied": "Schedule copied.",
+    "backupExported": "Backup JSON saved.",
+    "backupImported": "Settings restored.",
+    "backupInvalid": "Invalid backup file.",
+    "resetDone": "Defaults restored.",
+    "undoLabel": "Undo",
+    "crashMsg": "Something unexpected happened. You can reload safely.",
+    "crashBtn": "Reset & reload",
+    "timelineWakeTitle": "{c} cycles · {h}h {m}m",
+    "timelineBedTitle": "{c} cycles · {h}h {m}m",
+    "inLabel": "in {h}h {m}m",
+    "tonight": "Tonight",
+    "tomorrow": "Tomorrow"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appTitle": "睡眠週期算盤",
+    "modeWake": "幾點起床",
+    "modeBed": "幾點入睡",
+    "modeNow": "現在就睡",
+    "labelWake": "預計起床時間",
+    "labelBed": "預計就寢時間",
+    "nowLabel": "如果現在上床睡覺",
+    "nowSub": "每分鐘自動更新",
+    "latencyLabel": "入睡緩衝",
+    "legendLatency": "入睡",
+    "legendCycle": "週期",
+    "legendSelected": "已選",
+    "resultsWake": "建議入睡時間",
+    "resultsBed": "建議起床時間",
+    "resultsHint": "點選任一卡片即可預覽週期軸並設定就寢提醒。",
+    "reminderTitle": "就寢提醒",
+    "reminderWakeTitle": "起床提醒",
+    "leadLabel": "提前通知",
+    "lead0": "準時提醒",
+    "lead15": "提前 15 分",
+    "lead30": "提前 30 分",
+    "repeatDaily": "行事曆每日重複",
+    "chimeEnabled": "柔和提示音（開著分頁時）",
+    "exportIcs": "加入行事曆提醒 (.ics)",
+    "timerStart": "開啟倒數提醒",
+    "timerStop": "停止提醒",
+    "shareBtn": "分享",
+    "reminderCaveat": "手機鎖屏或關閉分頁可能暫停瀏覽器計時；建議加入行事曆 (.ics) 以獲得穩定系統通知。",
+    "themeLabel": "外觀主題",
+    "themeAuto": "跟隨系統",
+    "themeLight": "晨紙淺色",
+    "themeDark": "靜夜深色",
+    "clockFmtLabel": "時間格式",
+    "clockAuto": "自動",
+    "clock24": "24 小時制",
+    "clock12": "12 小時制",
+    "cycleLengthLabel": "單週期長度（分）",
+    "howTitle": "計算原理",
+    "howBody1": "成人一個完整的睡眠週期平均約 **90 分鐘**。在週期結束時醒來，通常比在深睡中段被鬧鐘吵醒更清醒。",
+    "howBody2": "工具會加上你的 **入睡緩衝時間**（預設 15 分鐘），推算出 3 到 6 個完整週期。多數成人建議睡滿 **5 至 6 個週期**（約 7.5–9 小時）。",
+    "disclaimer": "此計算僅供日常作息規劃參考，非醫療建議。每人週期略有差異，通常介於 80–110 分鐘。",
+    "backupTitle": "設定與備份",
+    "backupHint": "所有偏好僅保存於本機裝置，可隨時匯出 JSON 備份或還原。",
+    "exportJson": "匯出 JSON",
+    "importJson": "匯入 JSON",
+    "resetPrefs": "恢復預設值",
+    "cyclesUnit": "{n} 個週期",
+    "optimalTag": "推薦",
+    "fullRestTag": "充沛",
+    "shortTag": "偏短",
+    "minTag": "最低",
+    "sleepTotal": "實睡 {h} 小時 {m} 分",
+    "cycleHintFmt": "每週期 {c} 分",
+    "reminderAlertAt": "將於 {t} 提醒",
+    "reminderAlertNow": "將於 {t} 準時提醒",
+    "reminderLiveRunning": "保持此分頁開啟以接收提醒",
+    "reminderLiveReached": "該準備放鬆睡覺了",
+    "icsTitleBed": "準備就寢（{c} 個週期）",
+    "icsTitleWake": "建議起床（{c} 個週期）",
+    "icsDesc": "由睡眠週期算盤建立：{c} 個週期（實睡 {h} 小時 {m} 分，入睡緩衝 {l} 分鐘）。",
+    "icsDownloaded": "已下載行事曆提醒 (.ics)。",
+    "shareSummaryWake": "睡眠週期算盤 · {target} 起床 → 建議 {t} 入睡（{c} 個週期，實睡 {h}h {m}m，含 {l}m 入睡緩衝）",
+    "shareSummaryBed": "睡眠週期算盤 · {target} 入睡 → 建議 {t} 起床（{c} 個週期，實睡 {h}h {m}m，含 {l}m 入睡緩衝）",
+    "shareCopied": "已複製睡眠計畫。",
+    "backupExported": "已匯出 JSON 備份。",
+    "backupImported": "已還原設定。",
+    "backupInvalid": "備份檔格式不正確。",
+    "resetDone": "已恢復預設設定。",
+    "undoLabel": "復原",
+    "crashMsg": "發生未預期錯誤，可安全重設並重新載入。",
+    "crashBtn": "重設並重載",
+    "timelineWakeTitle": "{c} 週期 · {h}h {m}m",
+    "timelineBedTitle": "{c} 週期 · {h}h {m}m",
+    "inLabel": "約 {h}h {m}m 後",
+    "tonight": "今晚",
+    "tomorrow": "明日"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appTitle": "睡眠周期计算器",
+    "modeWake": "几点起床",
+    "modeBed": "几点入睡",
+    "modeNow": "现在就睡",
+    "labelWake": "计划起床时间",
+    "labelBed": "计划就寝时间",
+    "nowLabel": "如果现在上床睡觉",
+    "nowSub": "每分钟自动更新",
+    "latencyLabel": "入睡缓冲",
+    "legendLatency": "入睡",
+    "legendCycle": "周期",
+    "legendSelected": "已选",
+    "resultsWake": "建议入睡时间",
+    "resultsBed": "建议起床时间",
+    "resultsHint": "点击卡片可预览周期轴并设置就寝提醒。",
+    "reminderTitle": "就寝提醒",
+    "reminderWakeTitle": "起床提醒",
+    "leadLabel": "提前通知",
+    "lead0": "准时提醒",
+    "lead15": "提前 15 分钟",
+    "lead30": "提前 30 分钟",
+    "repeatDaily": "日历每日重复",
+    "chimeEnabled": "柔和提示音（保持标签页开启）",
+    "exportIcs": "添加到日历 (.ics)",
+    "timerStart": "开启倒计时提醒",
+    "timerStop": "停止提醒",
+    "shareBtn": "分享",
+    "reminderCaveat": "锁屏或关闭标签页可能暂停浏览器计时；建议添加日历 (.ics) 以获取稳定系统通知。",
+    "themeLabel": "外观主题",
+    "themeAuto": "跟随系统",
+    "themeLight": "浅色纸面",
+    "themeDark": "静夜深色",
+    "clockFmtLabel": "时间格式",
+    "clockAuto": "自动",
+    "clock24": "24 小时制",
+    "clock12": "12 小时制",
+    "cycleLengthLabel": "单周期时长（分钟）",
+    "howTitle": "计算原理",
+    "howBody1": "成人一个完整的睡眠周期平均约 **90 分钟**。在周期结束时醒来，通常比在深睡中段被吵醒更清醒。",
+    "howBody2": "本工具会加上你的 **入睡缓冲时间**（默认 15 分钟），推算 3 至 6 个完整周期。多数成人建议睡满 **5 至 6 个周期**（7.5–9 小时）。",
+    "disclaimer": "仅作日常作息规划参考，非医疗建议。个人周期通常在 80–110 分钟之间。",
+    "backupTitle": "设置与备份",
+    "backupHint": "所有偏好仅保存在本机，可随时导出 JSON 备份或还原。",
+    "exportJson": "导出 JSON",
+    "importJson": "导入 JSON",
+    "resetPrefs": "恢复默认",
+    "cyclesUnit": "{n} 个周期",
+    "optimalTag": "推荐",
+    "fullRestTag": "充沛",
+    "shortTag": "偏短",
+    "minTag": "最低",
+    "sleepTotal": "实睡 {h} 小时 {m} 分",
+    "cycleHintFmt": "每周期 {c} 分",
+    "reminderAlertAt": "将于 {t} 提醒",
+    "reminderAlertNow": "将于 {t} 准时提醒",
+    "reminderLiveRunning": "保持此标签页开启以接收提醒",
+    "reminderLiveReached": "该准备放松睡觉了",
+    "icsTitleBed": "准备就寝（{c} 个周期）",
+    "icsTitleWake": "建议起床（{c} 个周期）",
+    "icsDesc": "由睡眠周期计算器生成：{c} 个周期（实睡 {h} 小时 {m} 分，入睡缓冲 {l} 分钟）。",
+    "icsDownloaded": "已保存日历提醒 (.ics)。",
+    "shareSummaryWake": "睡眠周期计算器 · {target} 起床 → 建议 {t} 入睡（{c} 个周期，实睡 {h}h {m}m，含 {l}m 入睡缓冲）",
+    "shareSummaryBed": "睡眠周期计算器 · {target} 入睡 → 建议 {t} 起床（{c} 个周期，实睡 {h}h {m}m，含 {l}m 入睡缓冲）",
+    "shareCopied": "已复制睡眠计划。",
+    "backupExported": "已导出 JSON 备份。",
+    "backupImported": "已还原设置。",
+    "backupInvalid": "备份文件格式无效。",
+    "resetDone": "已恢复默认设置。",
+    "undoLabel": "撤销",
+    "crashMsg": "发生意外错误，可安全重置并重新加载。",
+    "crashBtn": "重置并重载",
+    "timelineWakeTitle": "{c} 周期 · {h}h {m}m",
+    "timelineBedTitle": "{c} 周期 · {h}h {m}m",
+    "inLabel": "约 {h}h {m}m 后",
+    "tonight": "今晚",
+    "tomorrow": "明日"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appTitle": "睡眠サイクル計算",
+    "modeWake": "起床時刻",
+    "modeBed": "就寝時刻",
+    "modeNow": "今から寝る",
+    "labelWake": "起きたい時刻",
+    "labelBed": "寝る予定の時刻",
+    "nowLabel": "今すぐ眠る場合",
+    "nowSub": "1分ごとに更新",
+    "latencyLabel": "入眠まで",
+    "legendLatency": "入眠",
+    "legendCycle": "周期",
+    "legendSelected": "選択中",
+    "resultsWake": "おすすめの就寝時刻",
+    "resultsBed": "おすすめの起床時刻",
+    "resultsHint": "カードをタップすると周期グラフとリマインダーを更新します。",
+    "reminderTitle": "就寝リマインダー",
+    "reminderWakeTitle": "起床リマインダー",
+    "leadLabel": "通知",
+    "lead0": "定刻",
+    "lead15": "15分前",
+    "lead30": "30分前",
+    "repeatDaily": "毎日繰り返す",
+    "chimeEnabled": "やさしい通知音（表示中のみ）",
+    "exportIcs": "カレンダーに追加 (.ics)",
+    "timerStart": "カウントダウン開始",
+    "timerStop": "停止",
+    "shareBtn": "共有",
+    "reminderCaveat": "ロック中はブラウザ通知が止まることがあります。確実な通知にはカレンダー(.ics)をご利用ください。",
+    "themeLabel": "外観",
+    "themeAuto": "自動",
+    "themeLight": "ライト",
+    "themeDark": "ナイト",
+    "clockFmtLabel": "時刻表示",
+    "clockAuto": "自動",
+    "clock24": "24時間",
+    "clock12": "12時間",
+    "cycleLengthLabel": "1周期の長さ（分）",
+    "howTitle": "仕組み",
+    "howBody1": "一般的な睡眠サイクルは平均 **90分** です。周期の終わりに起きると目覚めがすっきりしやすくなります。",
+    "howBody2": "**入眠までの時間**（初期値15分）を加えて3〜6周期を計算します。成人の多くは **5〜6周期**（7.5〜9時間）が目安です。",
+    "disclaimer": "日常の計画用の目安であり医療上の助言ではありません。個人差は通常80〜110分です。",
+    "backupTitle": "設定とバックアップ",
+    "backupHint": "設定は端末内にのみ保存されます。JSON形式で書き出し・復元できます。",
+    "exportJson": "JSON書き出し",
+    "importJson": "JSON読み込み",
+    "resetPrefs": "初期値に戻す",
+    "cyclesUnit": "{n} 周期",
+    "optimalTag": "最適",
+    "fullRestTag": "十分",
+    "shortTag": "短め",
+    "minTag": "最小",
+    "sleepTotal": "睡眠 {h}時間{m}分",
+    "cycleHintFmt": "{c}分 / 周期",
+    "reminderAlertAt": "{t} に通知",
+    "reminderAlertNow": "{t} ちょうどに通知",
+    "reminderLiveRunning": "タブを開いたままにしてください",
+    "reminderLiveReached": "そろそろ就寝の準備です",
+    "icsTitleBed": "就寝リマインダー（{c}周期）",
+    "icsTitleWake": "起床（{c}周期）",
+    "icsDesc": "睡眠サイクル計算で作成：{c}周期（睡眠{h}時間{m}分、入眠{l}分）。",
+    "icsDownloaded": "カレンダーファイル(.ics)を保存しました。",
+    "shareSummaryWake": "睡眠サイクル計算 · {target}起床 → {t}就寝（{c}周期、睡眠{h}h{m}m、入眠{l}m）",
+    "shareSummaryBed": "睡眠サイクル計算 · {target}就寝 → {t}起床（{c}周期、睡眠{h}h{m}m、入眠{l}m）",
+    "shareCopied": "予定をコピーしました。",
+    "backupExported": "バックアップを保存しました。",
+    "backupImported": "設定を復元しました。",
+    "backupInvalid": "無効なバックアップファイルです。",
+    "resetDone": "初期設定に戻しました。",
+    "undoLabel": "元に戻す",
+    "crashMsg": "予期しないエラーが発生しました。",
+    "crashBtn": "リセットして再読込",
+    "timelineWakeTitle": "{c}周期 · {h}h {m}m",
+    "timelineBedTitle": "{c}周期 · {h}h {m}m",
+    "inLabel": "{h}h {m}m 後",
+    "tonight": "今夜",
+    "tomorrow": "明日"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appTitle": "수면 주기 계산기",
+    "modeWake": "기상 시간",
+    "modeBed": "취침 시간",
+    "modeNow": "지금 취침",
+    "labelWake": "일어날 시간",
+    "labelBed": "잘 예정 시간",
+    "nowLabel": "지금 바로 잠든다면",
+    "nowSub": "1분마다 업데이트",
+    "latencyLabel": "입면 시간",
+    "legendLatency": "입면",
+    "legendCycle": "주기",
+    "legendSelected": "선택",
+    "resultsWake": "추천 취침 시간",
+    "resultsBed": "추천 기상 시간",
+    "resultsHint": "카드를 눌러 주기 타임라인과 알림을 설정하세요.",
+    "reminderTitle": "취침 알림",
+    "reminderWakeTitle": "기상 알림",
+    "leadLabel": "알림 시점",
+    "lead0": "정각",
+    "lead15": "15분 전",
+    "lead30": "30분 전",
+    "repeatDaily": "매일 반복",
+    "chimeEnabled": "부드러운 알림음(탭 열림 시)",
+    "exportIcs": "캘린더에 추가 (.ics)",
+    "timerStart": "실시간 알림 시작",
+    "timerStop": "알림 중지",
+    "shareBtn": "공유",
+    "reminderCaveat": "잠금 화면에서는 브라우저 알림이 멈출 수 있습니다. 확실한 알림은 캘린더(.ics)를 사용하세요.",
+    "themeLabel": "테마",
+    "themeAuto": "자동",
+    "themeLight": "라이트",
+    "themeDark": "나이트",
+    "clockFmtLabel": "시간 형식",
+    "clockAuto": "자동",
+    "clock24": "24시간",
+    "clock12": "12시간",
+    "cycleLengthLabel": "주기 길이(분)",
+    "howTitle": "계산 원리",
+    "howBody1": "일반적인 수면 주기는 평균 **90분**입니다. 주기가 끝날 때 일어나면 더 개운합니다.",
+    "howBody2": "**입면 시간**(기본 15분)을 더해 3~6주기를 제안합니다. 대부분 **5~6주기**(7.5~9시간)를 권장합니다.",
+    "disclaimer": "일상 참고용이며 의학적 조언이 아닙니다. 개인 주기는 보통 80~110분입니다.",
+    "backupTitle": "설정 및 백업",
+    "backupHint": "설정은 이 기기에만 저장됩니다. JSON으로 내보내거나 복원할 수 있습니다.",
+    "exportJson": "JSON 내보내기",
+    "importJson": "JSON 가져오기",
+    "resetPrefs": "기본값 복원",
+    "cyclesUnit": "{n}주기",
+    "optimalTag": "추천",
+    "fullRestTag": "충분",
+    "shortTag": "짧음",
+    "minTag": "최소",
+    "sleepTotal": "수면 {h}시간 {m}분",
+    "cycleHintFmt": "주기당 {c}분",
+    "reminderAlertAt": "{t} 알림",
+    "reminderAlertNow": "{t} 정각 알림",
+    "reminderLiveRunning": "알림을 받으려면 탭을 열어 두세요",
+    "reminderLiveReached": "이제 잠자리에 들 시간입니다",
+    "icsTitleBed": "취침 알림 ({c}주기)",
+    "icsTitleWake": "기상 ({c}주기)",
+    "icsDesc": "수면 주기 계산기: {c}주기 (수면 {h}시간 {m}분, 입면 {l}분).",
+    "icsDownloaded": "캘린더 알림(.ics)을 저장했습니다.",
+    "shareSummaryWake": "수면 주기 계산기 · {target} 기상 → {t} 취침 ({c}주기, 수면 {h}h {m}m, 입면 {l}m)",
+    "shareSummaryBed": "수면 주기 계산기 · {target} 취침 → {t} 기상 ({c}주기, 수면 {h}h {m}m, 입면 {l}m)",
+    "shareCopied": "일정을 복사했습니다.",
+    "backupExported": "백업을 저장했습니다.",
+    "backupImported": "설정을 복원했습니다.",
+    "backupInvalid": "유효하지 않은 백업 파일입니다.",
+    "resetDone": "기본값으로 복원했습니다.",
+    "undoLabel": "실행 취소",
+    "crashMsg": "예기치 않은 오류가 발생했습니다.",
+    "crashBtn": "초기화 및 새로고침",
+    "timelineWakeTitle": "{c}주기 · {h}h {m}m",
+    "timelineBedTitle": "{c}주기 · {h}h {m}m",
+    "inLabel": "{h}h {m}m 후",
+    "tonight": "오늘 밤",
+    "tomorrow": "내일"
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appTitle": "Ciclos de sueño",
+    "modeWake": "Despertar",
+    "modeBed": "Dormir a las",
+    "modeNow": "Dormir ahora",
+    "labelWake": "Quiero despertarme a las",
+    "labelBed": "Planeo dormirme a las",
+    "nowLabel": "Si te acuestas ahora",
+    "nowSub": "Se actualiza cada minuto",
+    "latencyLabel": "Tardar en dormir",
+    "legendLatency": "Inicio",
+    "legendCycle": "Ciclo",
+    "legendSelected": "Elegido",
+    "resultsWake": "Horas sugeridas para dormir",
+    "resultsBed": "Horas sugeridas para despertar",
+    "resultsHint": "Toca una tarjeta para ver la línea de tiempo y crear un aviso.",
+    "reminderTitle": "Recordatorio para dormir",
+    "reminderWakeTitle": "Recordatorio para despertar",
+    "leadLabel": "Aviso",
+    "lead0": "A la hora",
+    "lead15": "15 min antes",
+    "lead30": "30 min antes",
+    "repeatDaily": "Repetir cada día",
+    "chimeEnabled": "Tono suave (pestaña abierta)",
+    "exportIcs": "Añadir al calendario (.ics)",
+    "timerStart": "Iniciar aviso en vivo",
+    "timerStop": "Detener aviso",
+    "shareBtn": "Compartir",
+    "reminderCaveat": "El navegador puede pausarse con la pantalla bloqueada. Usa el calendario (.ics) para un aviso fiable.",
+    "themeLabel": "Apariencia",
+    "themeAuto": "Automático",
+    "themeLight": "Claro",
+    "themeDark": "Noche",
+    "clockFmtLabel": "Formato horario",
+    "clockAuto": "Automático",
+    "clock24": "24 horas",
+    "clock12": "12 horas",
+    "cycleLengthLabel": "Duración ciclo (min)",
+    "howTitle": "Cómo funciona",
+    "howBody1": "Un ciclo de sueño dura unos **90 minutos**. Despertar al final ayuda a sentirse más despejado.",
+    "howBody2": "Se añade tu **tiempo para conciliar el sueño** (15 min) para sugerir 3 a 6 ciclos. Lo ideal suelen ser **5 o 6 ciclos**.",
+    "disclaimer": "Solo orientativo, no es consejo médico. Cada persona varía entre 80 y 110 minutos.",
+    "backupTitle": "Ajustes y copia",
+    "backupHint": "Los datos quedan en este dispositivo. Exporta o importa JSON cuando quieras.",
+    "exportJson": "Exportar JSON",
+    "importJson": "Importar JSON",
+    "resetPrefs": "Restablecer",
+    "cyclesUnit": "{n} ciclos",
+    "optimalTag": "Óptimo",
+    "fullRestTag": "Completo",
+    "shortTag": "Corto",
+    "minTag": "Mínimo",
+    "sleepTotal": "{h} h {m} min",
+    "cycleHintFmt": "{c} min / ciclo",
+    "reminderAlertAt": "Aviso a las {t}",
+    "reminderAlertNow": "Aviso puntual a las {t}",
+    "reminderLiveRunning": "Mantén esta pestaña abierta",
+    "reminderLiveReached": "Hora de prepararse para dormir",
+    "icsTitleBed": "Hora de dormir ({c} ciclos)",
+    "icsTitleWake": "Despertar ({c} ciclos)",
+    "icsDesc": "Ciclos de sueño: {c} ciclos ({h} h {m} min, {l} min para dormir).",
+    "icsDownloaded": "Archivo de calendario (.ics) guardado.",
+    "shareSummaryWake": "Ciclos de sueño · Despertar {target} → Dormir {t} ({c} ciclos, {h}h {m}m, {l}m inicio)",
+    "shareSummaryBed": "Ciclos de sueño · Dormir {target} → Despertar {t} ({c} ciclos, {h}h {m}m, {l}m inicio)",
+    "shareCopied": "Horario copiado.",
+    "backupExported": "Copia JSON guardada.",
+    "backupImported": "Ajustes restaurados.",
+    "backupInvalid": "Archivo inválido.",
+    "resetDone": "Valores restablecidos.",
+    "undoLabel": "Deshacer",
+    "crashMsg": "Ocurrió un error inesperado.",
+    "crashBtn": "Restablecer y recargar",
+    "timelineWakeTitle": "{c} ciclos · {h}h {m}m",
+    "timelineBedTitle": "{c} ciclos · {h}h {m}m",
+    "inLabel": "en {h}h {m}m",
+    "tonight": "Esta noche",
+    "tomorrow": "Mañana"
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appTitle": "Ciclos do sono",
+    "modeWake": "Acordar às",
+    "modeBed": "Dormir às",
+    "modeNow": "Dormir agora",
+    "labelWake": "Quero acordar às",
+    "labelBed": "Planejo dormir às",
+    "nowLabel": "Indo dormir agora",
+    "nowSub": "Atualiza a cada minuto",
+    "latencyLabel": "Adormecer em",
+    "legendLatency": "Início",
+    "legendCycle": "Ciclo",
+    "legendSelected": "Selecionado",
+    "resultsWake": "Horários sugeridos para dormir",
+    "resultsBed": "Horários sugeridos para acordar",
+    "resultsHint": "Toque em um cartão para ver a linha do tempo e criar lembrete.",
+    "reminderTitle": "Lembrete para dormir",
+    "reminderWakeTitle": "Lembrete para acordar",
+    "leadLabel": "Alerta",
+    "lead0": "No horário",
+    "lead15": "15 min antes",
+    "lead30": "30 min antes",
+    "repeatDaily": "Repetir todo dia",
+    "chimeEnabled": "Som suave (aba aberta)",
+    "exportIcs": "Adicionar ao calendário (.ics)",
+    "timerStart": "Iniciar lembrete",
+    "timerStop": "Parar lembrete",
+    "shareBtn": "Compartilhar",
+    "reminderCaveat": "Abas podem pausar com a tela bloqueada. Use o calendário (.ics) para alerta confiável.",
+    "themeLabel": "Aparência",
+    "themeAuto": "Automático",
+    "themeLight": "Claro",
+    "themeDark": "Noite",
+    "clockFmtLabel": "Formato",
+    "clockAuto": "Automático",
+    "clock24": "24 horas",
+    "clock12": "12 horas",
+    "cycleLengthLabel": "Duração do ciclo (min)",
+    "howTitle": "Como funciona",
+    "howBody1": "Um ciclo dura em média **90 minutos**. Acordar ao final tende a dar mais disposição.",
+    "howBody2": "Somamos o **tempo para pegar no sono** (15 min) para sugerir 3 a 6 ciclos. Em geral, **5 ou 6 ciclos** são ideais.",
+    "disclaimer": "Estimativa para planejamento diário, não substitui orientação médica.",
+    "backupTitle": "Ajustes e backup",
+    "backupHint": "Tudo fica salvo neste dispositivo. Exporte ou restaure em JSON.",
+    "exportJson": "Exportar JSON",
+    "importJson": "Importar JSON",
+    "resetPrefs": "Restaurar padrão",
+    "cyclesUnit": "{n} ciclos",
+    "optimalTag": "Ideal",
+    "fullRestTag": "Completo",
+    "shortTag": "Curto",
+    "minTag": "Mínimo",
+    "sleepTotal": "{h}h {m}m de sono",
+    "cycleHintFmt": "{c} min / ciclo",
+    "reminderAlertAt": "Alerta às {t}",
+    "reminderAlertNow": "Alerta exatamente às {t}",
+    "reminderLiveRunning": "Mantenha esta aba aberta",
+    "reminderLiveReached": "Hora de desacelerar",
+    "icsTitleBed": "Hora de dormir ({c} ciclos)",
+    "icsTitleWake": "Acordar ({c} ciclos)",
+    "icsDesc": "Ciclos do sono: {c} ciclos ({h}h {m}m, {l}m para dormir).",
+    "icsDownloaded": "Arquivo de calendário (.ics) salvo.",
+    "shareSummaryWake": "Ciclos do sono · Acordar {target} → Dormir {t} ({c} ciclos, {h}h {m}m, {l}m início)",
+    "shareSummaryBed": "Ciclos do sono · Dormir {target} → Acordar {t} ({c} ciclos, {h}h {m}m, {l}m início)",
+    "shareCopied": "Horário copiado.",
+    "backupExported": "Backup JSON salvo.",
+    "backupImported": "Configurações restauradas.",
+    "backupInvalid": "Arquivo inválido.",
+    "resetDone": "Padrão restaurado.",
+    "undoLabel": "Desfazer",
+    "crashMsg": "Ocorreu um erro inesperado.",
+    "crashBtn": "Redefinir e recarregar",
+    "timelineWakeTitle": "{c} ciclos · {h}h {m}m",
+    "timelineBedTitle": "{c} ciclos · {h}h {m}m",
+    "inLabel": "em {h}h {m}m",
+    "tonight": "Hoje",
+    "tomorrow": "Amanhã"
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appTitle": "Cycles de sommeil",
+    "modeWake": "Réveil à",
+    "modeBed": "Coucher à",
+    "modeNow": "Dormir là",
+    "labelWake": "Heure de réveil souhaitée",
+    "labelBed": "Heure de coucher prévue",
+    "nowLabel": "Si vous dormez maintenant",
+    "nowSub": "Mis à jour chaque minute",
+    "latencyLabel": "Endormissement",
+    "legendLatency": "Délai",
+    "legendCycle": "Cycle",
+    "legendSelected": "Choisi",
+    "resultsWake": "Heures de coucher conseillées",
+    "resultsBed": "Heures de réveil conseillées",
+    "resultsHint": "Touchez une carte pour voir la frise et régler un rappel.",
+    "reminderTitle": "Rappel de coucher",
+    "reminderWakeTitle": "Rappel de réveil",
+    "leadLabel": "Alerte",
+    "lead0": "À l’heure",
+    "lead15": "15 min avant",
+    "lead30": "30 min avant",
+    "repeatDaily": "Répéter chaque jour",
+    "chimeEnabled": "Son doux (onglet ouvert)",
+    "exportIcs": "Ajouter au calendrier (.ics)",
+    "timerStart": "Lancer le rappel",
+    "timerStop": "Arrêter",
+    "shareBtn": "Partager",
+    "reminderCaveat": "L’onglet peut se mettre en pause écran éteint. Utilisez le calendrier (.ics) pour un rappel fiable.",
+    "themeLabel": "Apparence",
+    "themeAuto": "Automatique",
+    "themeLight": "Clair",
+    "themeDark": "Nuit",
+    "clockFmtLabel": "Format",
+    "clockAuto": "Automatique",
+    "clock24": "24 h",
+    "clock12": "12 h",
+    "cycleLengthLabel": "Durée du cycle (min)",
+    "howTitle": "Fonctionnement",
+    "howBody1": "Un cycle dure environ **90 minutes**. Se réveiller en fin de cycle facilite le réveil.",
+    "howBody2": "Le **délai d’endormissement** (15 min) est inclus pour proposer 3 à 6 cycles (**5 à 6 cycles** recommandés).",
+    "disclaimer": "Estimation indicative, ne remplace pas un avis médical.",
+    "backupTitle": "Réglages et sauvegarde",
+    "backupHint": "Préférences enregistrées localement. Exportez ou restaurez en JSON.",
+    "exportJson": "Exporter JSON",
+    "importJson": "Importer JSON",
+    "resetPrefs": "Réinitialiser",
+    "cyclesUnit": "{n} cycles",
+    "optimalTag": "Idéal",
+    "fullRestTag": "Complet",
+    "shortTag": "Court",
+    "minTag": "Min.",
+    "sleepTotal": "{h}h {m}m",
+    "cycleHintFmt": "{c} min / cycle",
+    "reminderAlertAt": "Alerte à {t}",
+    "reminderAlertNow": "Alerte exacte à {t}",
+    "reminderLiveRunning": "Gardez cet onglet ouvert",
+    "reminderLiveReached": "Il est temps de se préparer",
+    "icsTitleBed": "Coucher ({c} cycles)",
+    "icsTitleWake": "Réveil ({c} cycles)",
+    "icsDesc": "Cycles de sommeil : {c} cycles ({h}h {m}m, {l}m d’endormissement).",
+    "icsDownloaded": "Fichier calendrier (.ics) enregistré.",
+    "shareSummaryWake": "Cycles de sommeil · Réveil {target} → Coucher {t} ({c} cycles, {h}h {m}m, {l}m délai)",
+    "shareSummaryBed": "Cycles de sommeil · Coucher {target} → Réveil {t} ({c} cycles, {h}h {m}m, {l}m délai)",
+    "shareCopied": "Horaire copié.",
+    "backupExported": "Sauvegarde JSON enregistrée.",
+    "backupImported": "Réglages restaurés.",
+    "backupInvalid": "Fichier invalide.",
+    "resetDone": "Paramètres par défaut restaurés.",
+    "undoLabel": "Annuler",
+    "crashMsg": "Une erreur est survenue.",
+    "crashBtn": "Réinitialiser",
+    "timelineWakeTitle": "{c} cycles · {h}h {m}m",
+    "timelineBedTitle": "{c} cycles · {h}h {m}m",
+    "inLabel": "dans {h}h {m}m",
+    "tonight": "Ce soir",
+    "tomorrow": "Demain"
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appTitle": "Schlafzyklus-Rechner",
+    "modeWake": "Aufwachen",
+    "modeBed": "Schlafen",
+    "modeNow": "Jetzt schlafen",
+    "labelWake": "Gewünschte Weckzeit",
+    "labelBed": "Geplante Schlafenszeit",
+    "nowLabel": "Wenn du jetzt schlafen gehst",
+    "nowSub": "Aktualisiert jede Minute",
+    "latencyLabel": "Einschlafzeit",
+    "legendLatency": "Einschlafen",
+    "legendCycle": "Zyklus",
+    "legendSelected": "Gewählt",
+    "resultsWake": "Empfohlene Schlafenszeiten",
+    "resultsBed": "Empfohlene Weckzeiten",
+    "resultsHint": "Karte tippen für Zeitachse und Erinnerung.",
+    "reminderTitle": "Schlafenszeit-Erinnerung",
+    "reminderWakeTitle": "Wecker-Erinnerung",
+    "leadLabel": "Hinweis",
+    "lead0": "Pünktlich",
+    "lead15": "15 Min. vorher",
+    "lead30": "30 Min. vorher",
+    "repeatDaily": "Täglich wiederholen",
+    "chimeEnabled": "Sanfter Ton (Tab offen)",
+    "exportIcs": "In Kalender (.ics)",
+    "timerStart": "Erinnerung starten",
+    "timerStop": "Stoppen",
+    "shareBtn": "Teilen",
+    "reminderCaveat": "Gesperrte Browser-Tabs können pausieren. Nutze den Kalender (.ics) für verlässliche Erinnerungen.",
+    "themeLabel": "Design",
+    "themeAuto": "Automatisch",
+    "themeLight": "Hell",
+    "themeDark": "Nacht",
+    "clockFmtLabel": "Uhrzeitformat",
+    "clockAuto": "Automatisch",
+    "clock24": "24-Stunden",
+    "clock12": "12-Stunden",
+    "cycleLengthLabel": "Zykluslänge (Min.)",
+    "howTitle": "So funktioniert’s",
+    "howBody1": "Ein Schlafzyklus dauert im Schnitt **90 Minuten**. Am Zyklusende aufzuwachen fühlt sich oft erholter an.",
+    "howBody2": "Die **Einschlafzeit** (15 Min.) wird eingerechnet für 3–6 Zyklen (**5–6 Zyklen** empfohlen).",
+    "disclaimer": "Nur zur Alltagsplanung, keine medizinische Beratung.",
+    "backupTitle": "Einstellungen & Backup",
+    "backupHint": "Alles bleibt lokal gespeichert. Export oder Import als JSON.",
+    "exportJson": "JSON exportieren",
+    "importJson": "JSON importieren",
+    "resetPrefs": "Zurücksetzen",
+    "cyclesUnit": "{n} Zyklen",
+    "optimalTag": "Optimal",
+    "fullRestTag": "Ausgeruht",
+    "shortTag": "Kurz",
+    "minTag": "Min.",
+    "sleepTotal": "{h} Std. {m} Min.",
+    "cycleHintFmt": "{c} Min. / Zyklus",
+    "reminderAlertAt": "Hinweis um {t}",
+    "reminderAlertNow": "Hinweis genau um {t}",
+    "reminderLiveRunning": "Diesen Tab geöffnet lassen",
+    "reminderLiveReached": "Zeit zum Abschalten",
+    "icsTitleBed": "Schlafenszeit ({c} Zyklen)",
+    "icsTitleWake": "Aufwachen ({c} Zyklen)",
+    "icsDesc": "Schlafzyklus-Rechner: {c} Zyklen ({h}h {m}m, {l}m Einschlafzeit).",
+    "icsDownloaded": "Kalenderdatei (.ics) gespeichert.",
+    "shareSummaryWake": "Schlafzyklus-Rechner · Wecken {target} → Schlafen {t} ({c} Zyklen, {h}h {m}m, {l}m Puffer)",
+    "shareSummaryBed": "Schlafzyklus-Rechner · Schlafen {target} → Wecken {t} ({c} Zyklen, {h}h {m}m, {l}m Puffer)",
+    "shareCopied": "Plan kopiert.",
+    "backupExported": "JSON-Backup gespeichert.",
+    "backupImported": "Wiederhergestellt.",
+    "backupInvalid": "Ungültige Datei.",
+    "resetDone": "Standardwerte geladen.",
+    "undoLabel": "Rückgängig",
+    "crashMsg": "Unerwarteter Fehler.",
+    "crashBtn": "Zurücksetzen & neu laden",
+    "timelineWakeTitle": "{c} Zyklen · {h}h {m}m",
+    "timelineBedTitle": "{c} Zyklen · {h}h {m}m",
+    "inLabel": "in {h}h {m}m",
+    "tonight": "Heute",
+    "tomorrow": "Morgen"
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appTitle": "Cicli del sonno",
+    "modeWake": "Sveglia alle",
+    "modeBed": "Dormi alle",
+    "modeNow": "Dormi ora",
+    "labelWake": "Voglio svegliarmi alle",
+    "labelBed": "Penso di dormire alle",
+    "nowLabel": "Se vai a dormire ora",
+    "nowSub": "Aggiornato ogni minuto",
+    "latencyLabel": "Addormentarsi",
+    "legendLatency": "Avvio",
+    "legendCycle": "Ciclo",
+    "legendSelected": "Scelto",
+    "resultsWake": "Orari consigliati per dormire",
+    "resultsBed": "Orari consigliati per svegliarsi",
+    "resultsHint": "Tocca una scheda per vedere il grafico e il promemoria.",
+    "reminderTitle": "Promemoria sonno",
+    "reminderWakeTitle": "Promemoria sveglia",
+    "leadLabel": "Avviso",
+    "lead0": "All’ora",
+    "lead15": "15 min prima",
+    "lead30": "30 min prima",
+    "repeatDaily": "Ripeti ogni giorno",
+    "chimeEnabled": "Suono lieve (scheda aperta)",
+    "exportIcs": "Aggiungi al calendario (.ics)",
+    "timerStart": "Avvia promemoria",
+    "timerStop": "Ferma",
+    "shareBtn": "Condividi",
+    "reminderCaveat": "Il browser può sospendersi a schermo bloccato. Usa il calendario (.ics) per un avviso affidabile.",
+    "themeLabel": "Aspetto",
+    "themeAuto": "Automatico",
+    "themeLight": "Chiaro",
+    "themeDark": "Notte",
+    "clockFmtLabel": "Formato ora",
+    "clockAuto": "Automatico",
+    "clock24": "24 ore",
+    "clock12": "12 ore",
+    "cycleLengthLabel": "Durata ciclo (min)",
+    "howTitle": "Come funziona",
+    "howBody1": "Un ciclo dura in media **90 minuti**. Svegliarsi alla fine aiuta a sentirsi riposati.",
+    "howBody2": "Aggiungiamo il **tempo per addormentarsi** (15 min) per 3–6 cicli (**5–6 cicli** ideali).",
+    "disclaimer": "Stime indicative per uso quotidiano, non consigli medici.",
+    "backupTitle": "Impostazioni e backup",
+    "backupHint": "Preferenze solo su questo dispositivo. Esporta o importa JSON.",
+    "exportJson": "Esporta JSON",
+    "importJson": "Importa JSON",
+    "resetPrefs": "Ripristina",
+    "cyclesUnit": "{n} cicli",
+    "optimalTag": "Ottimale",
+    "fullRestTag": "Pieno",
+    "shortTag": "Breve",
+    "minTag": "Minimo",
+    "sleepTotal": "{h}h {m}m",
+    "cycleHintFmt": "{c} min / ciclo",
+    "reminderAlertAt": "Avviso alle {t}",
+    "reminderAlertNow": "Avviso alle {t} esatte",
+    "reminderLiveRunning": "Tieni aperta questa scheda",
+    "reminderLiveReached": "È ora di prepararsi",
+    "icsTitleBed": "Ora di dormire ({c} cicli)",
+    "icsTitleWake": "Sveglia ({c} cicli)",
+    "icsDesc": "Cicli del sonno: {c} cicli ({h}h {m}m, {l}m per addormentarsi).",
+    "icsDownloaded": "Calendario (.ics) salvato.",
+    "shareSummaryWake": "Cicli del sonno · Sveglia {target} → Dormi {t} ({c} cicli, {h}h {m}m, {l}m avvio)",
+    "shareSummaryBed": "Cicli del sonno · Dormi {target} → Sveglia {t} ({c} cicli, {h}h {m}m, {l}m avvio)",
+    "shareCopied": "Piano copiato.",
+    "backupExported": "Backup JSON salvato.",
+    "backupImported": "Impostazioni ripristinate.",
+    "backupInvalid": "File non valido.",
+    "resetDone": "Valori ripristinati.",
+    "undoLabel": "Annulla",
+    "crashMsg": "Errore imprevisto.",
+    "crashBtn": "Reimposta e ricarica",
+    "timelineWakeTitle": "{c} cicli · {h}h {m}m",
+    "timelineBedTitle": "{c} cicli · {h}h {m}m",
+    "inLabel": "tra {h}h {m}m",
+    "tonight": "Stasera",
+    "tomorrow": "Domani"
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appTitle": "Калькулятор сна",
+    "modeWake": "Подъём",
+    "modeBed": "Отбой",
+    "modeNow": "Спать сейчас",
+    "labelWake": "Во сколько проснуться",
+    "labelBed": "Во сколько лечь",
+    "nowLabel": "Если лечь прямо сейчас",
+    "nowSub": "Обновляется каждую минуту",
+    "latencyLabel": "Засыпание",
+    "legendLatency": "Засыпание",
+    "legendCycle": "Цикл",
+    "legendSelected": "Выбрано",
+    "resultsWake": "Когда лучше лечь",
+    "resultsBed": "Когда лучше встать",
+    "resultsHint": "Нажмите карточку для графика и напоминания.",
+    "reminderTitle": "Напоминание ко сну",
+    "reminderWakeTitle": "Напоминание о подъёме",
+    "leadLabel": "Сигнал",
+    "lead0": "Вовремя",
+    "lead15": "За 15 мин",
+    "lead30": "За 30 мин",
+    "repeatDaily": "Повторять ежедневно",
+    "chimeEnabled": "Тихий звук (пока открыто)",
+    "exportIcs": "В календарь (.ics)",
+    "timerStart": "Включить таймер",
+    "timerStop": "Остановить",
+    "shareBtn": "Поделиться",
+    "reminderCaveat": "Вкладка может приостановиться при блокировке. Для надёжного сигнала добавьте в календарь (.ics).",
+    "themeLabel": "Тема",
+    "themeAuto": "Авто",
+    "themeLight": "Светлая",
+    "themeDark": "Ночная",
+    "clockFmtLabel": "Формат часов",
+    "clockAuto": "Авто",
+    "clock24": "24 часа",
+    "clock12": "12 часов",
+    "cycleLengthLabel": "Длина цикла (мин)",
+    "howTitle": "Как это работает",
+    "howBody1": "Один цикл сна длится в среднем **90 минут**. Просыпаться в конце цикла легче.",
+    "howBody2": "Добавляется **время засыпания** (15 мин) для расчёта 3–6 циклов (оптимально **5–6 циклов**).",
+    "disclaimer": "Только для повседневного планирования, не медицинская рекомендация.",
+    "backupTitle": "Настройки и копия",
+    "backupHint": "Данные хранятся только на устройстве. Доступен JSON-экспорт.",
+    "exportJson": "Экспорт JSON",
+    "importJson": "Импорт JSON",
+    "resetPrefs": "Сбросить",
+    "cyclesUnit": "{n} циклов",
+    "optimalTag": "Оптимум",
+    "fullRestTag": "Полный",
+    "shortTag": "Короткий",
+    "minTag": "Мин.",
+    "sleepTotal": "{h} ч {m} мин",
+    "cycleHintFmt": "{c} мин / цикл",
+    "reminderAlertAt": "Сигнал в {t}",
+    "reminderAlertNow": "Сигнал ровно в {t}",
+    "reminderLiveRunning": "Не закрывайте вкладку",
+    "reminderLiveReached": "Пора готовиться ко сну",
+    "icsTitleBed": "Пора спать ({c} циклов)",
+    "icsTitleWake": "Подъём ({c} циклов)",
+    "icsDesc": "Калькулятор сна: {c} циклов ({h} ч {m} мин, засыпание {l} мин).",
+    "icsDownloaded": "Файл календаря (.ics) сохранён.",
+    "shareSummaryWake": "Калькулятор сна · подъём {target} → отбой {t} ({c} ц., {h}ч {m}м, засыпание {l}м)",
+    "shareSummaryBed": "Калькулятор сна · отбой {target} → подъём {t} ({c} ц., {h}ч {m}м, засыпание {l}м)",
+    "shareCopied": "План скопирован.",
+    "backupExported": "JSON сохранён.",
+    "backupImported": "Восстановлено.",
+    "backupInvalid": "Неверный файл.",
+    "resetDone": "Сброшено.",
+    "undoLabel": "Отменить",
+    "crashMsg": "Произошла ошибка.",
+    "crashBtn": "Сбросить и обновить",
+    "timelineWakeTitle": "{c} циклов · {h}ч {m}м",
+    "timelineBedTitle": "{c} циклов · {h}ч {m}м",
+    "inLabel": "через {h}ч {m}м",
+    "tonight": "Сегодня",
+    "tomorrow": "Завтра"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appTitle": "Uyku döngüsü",
+    "modeWake": "Uyanma",
+    "modeBed": "Uyuma",
+    "modeNow": "Şimdi uyu",
+    "labelWake": "Uyanmak istediğim saat",
+    "labelBed": "Uyumayı planladığım saat",
+    "nowLabel": "Şimdi yatarsanız",
+    "nowSub": "Her dakika güncellenir",
+    "latencyLabel": "Uykuya geçiş",
+    "legendLatency": "Geçiş",
+    "legendCycle": "Döngü",
+    "legendSelected": "Seçili",
+    "resultsWake": "Önerilen uyuma saatleri",
+    "resultsBed": "Önerilen uyanma saatleri",
+    "resultsHint": "Grafik ve hatırlatıcı için karta dokunun.",
+    "reminderTitle": "Uyku hatırlatıcısı",
+    "reminderWakeTitle": "Uyanma hatırlatıcısı",
+    "leadLabel": "Uyarı",
+    "lead0": "Zamanında",
+    "lead15": "15 dk önce",
+    "lead30": "30 dk önce",
+    "repeatDaily": "Her gün tekrarla",
+    "chimeEnabled": "Yumuşak ses (sekme açıkken)",
+    "exportIcs": "Takvime ekle (.ics)",
+    "timerStart": "Hatırlatıcı başlat",
+    "timerStop": "Durdur",
+    "shareBtn": "Paylaş",
+    "reminderCaveat": "Kilitli ekranda tarayıcı durabilir. Güvenilir bildirim için takvimi (.ics) kullanın.",
+    "themeLabel": "Görünüm",
+    "themeAuto": "Otomatik",
+    "themeLight": "Açık",
+    "themeDark": "Gece",
+    "clockFmtLabel": "Saat biçimi",
+    "clockAuto": "Otomatik",
+    "clock24": "24 saat",
+    "clock12": "12 saat",
+    "cycleLengthLabel": "Döngü süresi (dk)",
+    "howTitle": "Nasıl çalışır",
+    "howBody1": "Bir uyku döngüsü ortalama **90 dakika** sürer. Döngü sonunda uyanmak daha zinde hissettirir.",
+    "howBody2": "**Uykuya geçiş süresi** (15 dk) eklenir; yetişkinler için **5–6 döngü** önerilir.",
+    "disclaimer": "Günlük planlama içindir, tıbbi tavsiye değildir.",
+    "backupTitle": "Ayarlar ve yedek",
+    "backupHint": "Tüm ayarlar bu cihazda kalır. JSON olarak yedekleyin.",
+    "exportJson": "JSON dışa aktar",
+    "importJson": "JSON içe aktar",
+    "resetPrefs": "Sıfırla",
+    "cyclesUnit": "{n} döngü",
+    "optimalTag": "İdeal",
+    "fullRestTag": "Tam",
+    "shortTag": "Kısa",
+    "minTag": "Min.",
+    "sleepTotal": "{h} sa {m} dk",
+    "cycleHintFmt": "{c} dk / döngü",
+    "reminderAlertAt": "Uyarı: {t}",
+    "reminderAlertNow": "Tam {t} saatinde",
+    "reminderLiveRunning": "Bu sekmeyi açık tutun",
+    "reminderLiveReached": "Uyku hazırlığı zamanı",
+    "icsTitleBed": "Uyku vakti ({c} döngü)",
+    "icsTitleWake": "Uyan ({c} döngü)",
+    "icsDesc": "Uyku döngüsü: {c} döngü ({h} sa {m} dk, geçiş {l} dk).",
+    "icsDownloaded": "Takvim dosyası (.ics) kaydedildi.",
+    "shareSummaryWake": "Uyku döngüsü · Uyanma {target} → Uyuma {t} ({c} döngü, {h}s {m}d, {l}d geçiş)",
+    "shareSummaryBed": "Uyku döngüsü · Uyuma {target} → Uyanma {t} ({c} döngü, {h}s {m}d, {l}d geçiş)",
+    "shareCopied": "Plan kopyalandı.",
+    "backupExported": "JSON kaydedildi.",
+    "backupImported": "Ayarlar yüklendi.",
+    "backupInvalid": "Geçersiz dosya.",
+    "resetDone": "Varsayılanlar yüklendi.",
+    "undoLabel": "Geri al",
+    "crashMsg": "Beklenmeyen hata.",
+    "crashBtn": "Sıfırla ve yenile",
+    "timelineWakeTitle": "{c} döngü · {h}s {m}d",
+    "timelineBedTitle": "{c} döngü · {h}s {m}d",
+    "inLabel": "{h}s {m}d sonra",
+    "tonight": "Bu gece",
+    "tomorrow": "Yarın"
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appTitle": "حاسبة دورات النوم",
+    "modeWake": "الاستيقاظ",
+    "modeBed": "النوم",
+    "modeNow": "النوم الآن",
+    "labelWake": "أريد الاستيقاظ الساعة",
+    "labelBed": "أخطط للنوم الساعة",
+    "nowLabel": "إذا نمت الآن",
+    "nowSub": "يتحدث كل دقيقة",
+    "latencyLabel": "وقت الاستغراق",
+    "legendLatency": "تهيئة",
+    "legendCycle": "دورة",
+    "legendSelected": "محدد",
+    "resultsWake": "أوقات النوم المقترحة",
+    "resultsBed": "أوقات الاستيقاظ المقترحة",
+    "resultsHint": "اضغط على بطاقة لمعاينة الجدول وضبط التذكير.",
+    "reminderTitle": "تذكير النوم",
+    "reminderWakeTitle": "تذكير الاستيقاظ",
+    "leadLabel": "التنبيه",
+    "lead0": "في الموعد",
+    "lead15": "قبل 15 د",
+    "lead30": "قبل 30 د",
+    "repeatDaily": "تكرار يومي",
+    "chimeEnabled": "نغمة هادئة (أثناء الفتح)",
+    "exportIcs": "إضافة إلى التقويم (.ics)",
+    "timerStart": "بدء التذكير",
+    "timerStop": "إيقاف",
+    "shareBtn": "مشاركة",
+    "reminderCaveat": "قد تتوقف علامة التبويب عند قفل الشاشة. استخدم التقويم (.ics) لتنبيه موثوق.",
+    "themeLabel": "المظهر",
+    "themeAuto": "تلقائي",
+    "themeLight": "فاتح",
+    "themeDark": "ليلي",
+    "clockFmtLabel": "تنسيق الوقت",
+    "clockAuto": "تلقائي",
+    "clock24": "24 ساعة",
+    "clock12": "12 ساعة",
+    "cycleLengthLabel": "مدة الدورة (د)",
+    "howTitle": "كيف تعمل",
+    "howBody1": "تستغرق دورة النوم نحو **90 دقيقة**. الاستيقاظ في نهايتها يمنحك نشاطًا أفضل.",
+    "howBody2": "تُضاف **فترة الاستغراق في النوم** (15 دقيقة) لحساب 3–6 دورات (يُنصح بـ **5–6 دورات**).",
+    "disclaimer": "تقديرات للتخطيط اليومي فقط وليست استشارة طبية.",
+    "backupTitle": "الإعدادات والنسخ",
+    "backupHint": "تبقى الإعدادات على هذا الجهاز فقط. يمكنك تصدير JSON.",
+    "exportJson": "تصدير JSON",
+    "importJson": "استيراد JSON",
+    "resetPrefs": "إعادة الضبط",
+    "cyclesUnit": "{n} دورات",
+    "optimalTag": "مثالي",
+    "fullRestTag": "كامل",
+    "shortTag": "قصير",
+    "minTag": "أدنى",
+    "sleepTotal": "{h} س {m} د",
+    "cycleHintFmt": "{c} د / دورة",
+    "reminderAlertAt": "التنبيه {t}",
+    "reminderAlertNow": "تنبيه دقيق عند {t}",
+    "reminderLiveRunning": "أبقِ هذه الصفحة مفتوحة",
+    "reminderLiveReached": "حان وقت الاستعداد للنوم",
+    "icsTitleBed": "تذكير النوم ({c} دورات)",
+    "icsTitleWake": "الاستيقاظ ({c} دورات)",
+    "icsDesc": "حاسبة دورات النوم: {c} دورات ({h} س {m} د، استغراق {l} د).",
+    "icsDownloaded": "تم حفظ ملف التقويم (.ics).",
+    "shareSummaryWake": "حاسبة دورات النوم · الاستيقاظ {target} → النوم {t} ({c} دورات، {h}س {m}د، {l}د)",
+    "shareSummaryBed": "حاسبة دورات النوم · النوم {target} → الاستيقاظ {t} ({c} دورات، {h}س {m}د، {l}د)",
+    "shareCopied": "تم نسخ الجدول.",
+    "backupExported": "تم حفظ النسخة الاحتياطية.",
+    "backupImported": "تمت الاستعادة.",
+    "backupInvalid": "ملف غير صالح.",
+    "resetDone": "تمت استعادة الافتراضيات.",
+    "undoLabel": "تراجع",
+    "crashMsg": "حدث خطأ غير متوقع.",
+    "crashBtn": "إعادة ضبط وإعادة تحميل",
+    "timelineWakeTitle": "{c} دورات · {h}س {m}د",
+    "timelineBedTitle": "{c} دورات · {h}س {m}د",
+    "inLabel": "بعد {h}س {m}د",
+    "tonight": "الليلة",
+    "tomorrow": "غدًا"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appTitle": "नींद चक्र कैलकुलेटर",
+    "modeWake": "उठने का समय",
+    "modeBed": "सोने का समय",
+    "modeNow": "अभी सोएँ",
+    "labelWake": "मुझे इस समय उठना है",
+    "labelBed": "मैं इस समय सोना चाहता हूँ",
+    "nowLabel": "अगर अभी सोने जाएँ",
+    "nowSub": "हर मिनट अपडेट होता है",
+    "latencyLabel": "नींद आने में समय",
+    "legendLatency": "शुरुआत",
+    "legendCycle": "चक्र",
+    "legendSelected": "चुना हुआ",
+    "resultsWake": "सुझाए गए सोने के समय",
+    "resultsBed": "सुझाए गए उठने के समय",
+    "resultsHint": "समयरेखा और रिमाइंडर के लिए कार्ड चुनें।",
+    "reminderTitle": "सोने का रिमाइंडर",
+    "reminderWakeTitle": "उठने का रिमाइंडर",
+    "leadLabel": "अलर्ट",
+    "lead0": "समय पर",
+    "lead15": "15 मि. पहले",
+    "lead30": "30 मि. पहले",
+    "repeatDaily": "रोज़ दोहराएँ",
+    "chimeEnabled": "धीमी घंटी (टैब खुला हो)",
+    "exportIcs": "कैलेंडर में जोड़ें (.ics)",
+    "timerStart": "रिमाइंडर चालू करें",
+    "timerStop": "रोकें",
+    "shareBtn": "शेयर करें",
+    "reminderCaveat": "स्क्रीन लॉक होने पर ब्राउज़र रुक सकता है। पक्के अलर्ट के लिए कैलेंडर (.ics) जोड़ें।",
+    "themeLabel": "थीम",
+    "themeAuto": "स्वचालित",
+    "themeLight": "हल्का",
+    "themeDark": "रात्रि",
+    "clockFmtLabel": "समय प्रारूप",
+    "clockAuto": "स्वचालित",
+    "clock24": "24 घंटे",
+    "clock12": "12 घंटे",
+    "cycleLengthLabel": "चक्र अवधि (मि.)",
+    "howTitle": "यह कैसे काम करता है",
+    "howBody1": "एक नींद चक्र औसतन **90 मिनट** का होता है। चक्र के अंत में जागने पर तरोताज़ी महसूस होता है।",
+    "howBody2": "**नींद आने का समय** (15 मि.) जोड़कर 3–6 चक्र बताए जाते हैं। **5–6 चक्र** बेहतर रहते हैं।",
+    "disclaimer": "यह केवल दैनिक योजना के लिए है, चिकित्सा सलाह नहीं।",
+    "backupTitle": "सेटिंग्स और बैकअप",
+    "backupHint": "सारी सेटिंग्स इसी डिवाइस में रहती हैं। JSON बैकअप लें।",
+    "exportJson": "JSON निर्यात",
+    "importJson": "JSON आयात",
+    "resetPrefs": "रीसेट करें",
+    "cyclesUnit": "{n} चक्र",
+    "optimalTag": "उत्तम",
+    "fullRestTag": "पूर्ण",
+    "shortTag": "कम",
+    "minTag": "न्यूनतम",
+    "sleepTotal": "{h} घं {m} मि",
+    "cycleHintFmt": "{c} मि / चक्र",
+    "reminderAlertAt": "{t} पर अलर्ट",
+    "reminderAlertNow": "ठीक {t} पर अलर्ट",
+    "reminderLiveRunning": "इस टैब को खुला रखें",
+    "reminderLiveReached": "सोने की तैयारी का समय",
+    "icsTitleBed": "सोने का समय ({c} चक्र)",
+    "icsTitleWake": "जागना ({c} चक्र)",
+    "icsDesc": "नींद चक्र कैलकुलेटर: {c} चक्र ({h} घं {m} मि, {l} मि शुरुआत)।",
+    "icsDownloaded": "कैलेंडर (.ics) सहेजा गया।",
+    "shareSummaryWake": "नींद चक्र · उठना {target} → सोना {t} ({c} चक्र, {h}h {m}m, {l}m)",
+    "shareSummaryBed": "नींद चक्र · सोना {target} → उठना {t} ({c} चक्र, {h}h {m}m, {l}m)",
+    "shareCopied": "शेड्यूल कॉपी हुआ।",
+    "backupExported": "बैकअप सहेजा गया।",
+    "backupImported": "सेटिंग्स पुनर्स्थापित।",
+    "backupInvalid": "अमान्य फ़ाइल।",
+    "resetDone": "डिफ़ॉल्ट सेटिंग्स लागू।",
+    "undoLabel": "पूर्ववत करें",
+    "crashMsg": "अनपेक्षित त्रुटि हुई।",
+    "crashBtn": "रीसेट और रीलोड",
+    "timelineWakeTitle": "{c} चक्र · {h}h {m}m",
+    "timelineBedTitle": "{c} चक्र · {h}h {m}m",
+    "inLabel": "{h}h {m}m में",
+    "tonight": "आज रात",
+    "tomorrow": "कल"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appTitle": "ঘুমের চক্র হিসাব",
+    "modeWake": "জেগে ওঠা",
+    "modeBed": "ঘুমানো",
+    "modeNow": "এখনই ঘুম",
+    "labelWake": "যখন উঠতে চাই",
+    "labelBed": "যখন ঘুমাতে চাই",
+    "nowLabel": "এখন ঘুমালে",
+    "nowSub": "প্রতি মিনিটে আপডেট",
+    "latencyLabel": "ঘুম আসতে",
+    "legendLatency": "শুরু",
+    "legendCycle": "চক্র",
+    "legendSelected": "নির্বাচিত",
+    "resultsWake": "ঘুমানোর প্রস্তাবিত সময়",
+    "resultsBed": "জেগে ওঠার প্রস্তাবিত সময়",
+    "resultsHint": "টাইমলাইন ও রিমাইন্ডারের জন্য কার্ড ট্যাপ করুন।",
+    "reminderTitle": "ঘুমের রিমাইন্ডার",
+    "reminderWakeTitle": "ওঠার রিমাইন্ডার",
+    "leadLabel": "অ্যালার্ট",
+    "lead0": "সময়মতো",
+    "lead15": "১৫ মি. আগে",
+    "lead30": "৩০ মি. আগে",
+    "repeatDaily": "প্রতিদিন পুনরাবৃত্তি",
+    "chimeEnabled": "নরম শব্দ (ট্যাব খোলা)",
+    "exportIcs": "ক্যালেন্ডারে যোগ (.ics)",
+    "timerStart": "রিমাইন্ডার শুরু",
+    "timerStop": "থামান",
+    "shareBtn": "শেয়ার",
+    "reminderCaveat": "স্ক্রিন লক হলে ব্রাউজার থামতে পারে। নিশ্চিত অ্যালার্টের জন্য ক্যালেন্ডার (.ics) ব্যবহার করুন।",
+    "themeLabel": "থিম",
+    "themeAuto": "স্বয়ংক্রিয়",
+    "themeLight": "হালকা",
+    "themeDark": "রাত",
+    "clockFmtLabel": "সময়ের ধরন",
+    "clockAuto": "স্বয়ংক্রিয়",
+    "clock24": "২৪ ঘণ্টা",
+    "clock12": "১২ ঘণ্টা",
+    "cycleLengthLabel": "চক্রের দৈর্ঘ্য (মি.)",
+    "howTitle": "কীভাবে কাজ করে",
+    "howBody1": "একটি ঘুমের চক্র গড়ে **৯০ মিনিট**। চক্র শেষে উঠলে শরীর সতেজ থাকে।",
+    "howBody2": "**ঘুম আসতে সময়** (১৫ মি.) যোগ করে ৩–৬টি চক্র দেখানো হয় (**৫–৬টি** আদর্শ)।",
+    "disclaimer": "শুধু দৈনন্দিন পরিকল্পনার জন্য, চিকিৎসাবিজ্ঞানের পরামর্শ নয়।",
+    "backupTitle": "সেটিংস ও ব্যাকআপ",
+    "backupHint": "সব সেটিংস এই ডিভাইসেই থাকে। JSON ব্যাকআপ নিন।",
+    "exportJson": "JSON এক্সপোর্ট",
+    "importJson": "JSON ইম্পোর্ট",
+    "resetPrefs": "রিসেট",
+    "cyclesUnit": "{n} চক্র",
+    "optimalTag": "আদর্শ",
+    "fullRestTag": "পূর্ণ",
+    "shortTag": "কম",
+    "minTag": "ন্যূনতম",
+    "sleepTotal": "{h} ঘ {m} মি",
+    "cycleHintFmt": "{c} মি / চক্র",
+    "reminderAlertAt": "{t}-এ অ্যালার্ট",
+    "reminderAlertNow": "ঠিক {t}-এ অ্যালার্ট",
+    "reminderLiveRunning": "এই ট্যাবটি খোলা রাখুন",
+    "reminderLiveReached": "ঘুমানোর প্রস্তুতির সময়",
+    "icsTitleBed": "ঘুমানোর সময় ({c} চক্র)",
+    "icsTitleWake": "জাগার সময় ({c} চক্র)",
+    "icsDesc": "ঘুমের চক্র হিসাব: {c} চক্র ({h} ঘ {m} মি, শুরু {l} মি)।",
+    "icsDownloaded": "ক্যালেন্ডার (.ics) সংরক্ষিত হয়েছে।",
+    "shareSummaryWake": "ঘুমের চক্র · ওঠা {target} → ঘুম {t} ({c} চক্র, {h}h {m}m, {l}m)",
+    "shareSummaryBed": "ঘুমের চক্র · ঘুম {target} → ওঠা {t} ({c} চক্র, {h}h {m}m, {l}m)",
+    "shareCopied": "সময়সূচি কপি হয়েছে।",
+    "backupExported": "ব্যাকআপ সংরক্ষিত।",
+    "backupImported": "সেটিংস পুনরুদ্ধার।",
+    "backupInvalid": "অবৈধ ফাইল।",
+    "resetDone": "ডিফল্ট ফিরে এসেছে।",
+    "undoLabel": "পূর্বাবস্থা",
+    "crashMsg": "অপ্রত্যাশিত ত্রুটি ঘটেছে।",
+    "crashBtn": "রিসেট ও রিলোড",
+    "timelineWakeTitle": "{c} চক্র · {h}h {m}m",
+    "timelineBedTitle": "{c} চক্র · {h}h {m}m",
+    "inLabel": "{h}h {m}m পরে",
+    "tonight": "আজ রাত",
+    "tomorrow": "আগামীকাল"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appTitle": "Kalkulator siklus tidur",
+    "modeWake": "Bangun jam",
+    "modeBed": "Tidur jam",
+    "modeNow": "Tidur kini",
+    "labelWake": "Ingin bangun jam",
+    "labelBed": "Rencana tidur jam",
+    "nowLabel": "Jika tidur sekarang",
+    "nowSub": "Diperbarui tiap menit",
+    "latencyLabel": "Waktu terlelap",
+    "legendLatency": "Awal",
+    "legendCycle": "Siklus",
+    "legendSelected": "Dipilih",
+    "resultsWake": "Saran waktu tidur",
+    "resultsBed": "Saran waktu bangun",
+    "resultsHint": "Ketuk kartu untuk melihat garis waktu & pengingat.",
+    "reminderTitle": "Pengingat tidur",
+    "reminderWakeTitle": "Pengingat bangun",
+    "leadLabel": "Peringatan",
+    "lead0": "Tepat waktu",
+    "lead15": "15 mnt sebelum",
+    "lead30": "30 mnt sebelum",
+    "repeatDaily": "Ulangi harian",
+    "chimeEnabled": "Bunyi lembut (tab terbuka)",
+    "exportIcs": "Tambah ke kalender (.ics)",
+    "timerStart": "Mulai pengingat",
+    "timerStop": "Berhenti",
+    "shareBtn": "Bagikan",
+    "reminderCaveat": "Tab bisa berhenti saat layar terkunci. Gunakan kalender (.ics) untuk notifikasi pasti.",
+    "themeLabel": "Tampilan",
+    "themeAuto": "Otomatis",
+    "themeLight": "Terang",
+    "themeDark": "Malam",
+    "clockFmtLabel": "Format jam",
+    "clockAuto": "Otomatis",
+    "clock24": "24 jam",
+    "clock12": "12 jam",
+    "cycleLengthLabel": "Panjang siklus (mnt)",
+    "howTitle": "Cara kerja",
+    "howBody1": "Satu siklus tidur rata-rata **90 menit**. Bangun di akhir siklus terasa lebih segar.",
+    "howBody2": "Menambahkan **waktu terlelap** (15 mnt) untuk 3–6 siklus (**5–6 siklus** ideal).",
+    "disclaimer": "Hanya untuk perencanaan harian, bukan saran medis.",
+    "backupTitle": "Pengaturan & cadangan",
+    "backupHint": "Preferensi hanya tersimpan di perangkat ini. Ekspor atau impor JSON.",
+    "exportJson": "Ekspor JSON",
+    "importJson": "Impor JSON",
+    "resetPrefs": "Atur ulang",
+    "cyclesUnit": "{n} siklus",
+    "optimalTag": "Ideal",
+    "fullRestTag": "Penuh",
+    "shortTag": "Singkat",
+    "minTag": "Min.",
+    "sleepTotal": "{h}j {m}m",
+    "cycleHintFmt": "{c} mnt / siklus",
+    "reminderAlertAt": "Ingatkan jam {t}",
+    "reminderAlertNow": "Tepat jam {t}",
+    "reminderLiveRunning": "Biarkan tab ini terbuka",
+    "reminderLiveReached": "Waktunya bersiap tidur",
+    "icsTitleBed": "Waktunya tidur ({c} siklus)",
+    "icsTitleWake": "Bangun ({c} siklus)",
+    "icsDesc": "Siklus tidur: {c} siklus ({h}j {m}m, {l}m terlelap).",
+    "icsDownloaded": "File kalender (.ics) tersimpan.",
+    "shareSummaryWake": "Siklus tidur · Bangun {target} → Tidur {t} ({c} siklus, {h}j {m}m, {l}m)",
+    "shareSummaryBed": "Siklus tidur · Tidur {target} → Bangun {t} ({c} siklus, {h}j {m}m, {l}m)",
+    "shareCopied": "Jadwal disalin.",
+    "backupExported": "Cadangan JSON tersimpan.",
+    "backupImported": "Pengaturan dipulihkan.",
+    "backupInvalid": "File tidak valid.",
+    "resetDone": "Kembali ke awal.",
+    "undoLabel": "Urungkan",
+    "crashMsg": "Terjadi kesalahan.",
+    "crashBtn": "Reset & muat ulang",
+    "timelineWakeTitle": "{c} siklus · {h}j {m}m",
+    "timelineBedTitle": "{c} siklus · {h}j {m}m",
+    "inLabel": "{h}j {m}m lagi",
+    "tonight": "Malam ini",
+    "tomorrow": "Besok"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appTitle": "Tính chu kỳ ngủ",
+    "modeWake": "Giờ dậy",
+    "modeBed": "Giờ ngủ",
+    "modeNow": "Ngủ ngay",
+    "labelWake": "Tôi muốn thức dậy lúc",
+    "labelBed": "Tôi định đi ngủ lúc",
+    "nowLabel": "Nếu đi ngủ ngay bây giờ",
+    "nowSub": "Cập nhật mỗi phút",
+    "latencyLabel": "Thời gian vào giấc",
+    "legendLatency": "Vào giấc",
+    "legendCycle": "Chu kỳ",
+    "legendSelected": "Đã chọn",
+    "resultsWake": "Giờ đi ngủ gợi ý",
+    "resultsBed": "Giờ thức dậy gợi ý",
+    "resultsHint": "Chạm một thẻ để xem biểu đồ và đặt nhắc.",
+    "reminderTitle": "Nhắc giờ đi ngủ",
+    "reminderWakeTitle": "Nhắc giờ thức dậy",
+    "leadLabel": "Báo trước",
+    "lead0": "Đúng giờ",
+    "lead15": "Trước 15 phút",
+    "lead30": "Trước 30 phút",
+    "repeatDaily": "Lặp lại hằng ngày",
+    "chimeEnabled": "Âm báo nhẹ (khi mở thẻ)",
+    "exportIcs": "Thêm vào lịch (.ics)",
+    "timerStart": "Bật nhắc trực tiếp",
+    "timerStop": "Dừng",
+    "shareBtn": "Chia sẻ",
+    "reminderCaveat": "Thẻ trình duyệt có thể tạm dừng khi khóa máy. Dùng lịch (.ics) để nhận thông báo ổn định.",
+    "themeLabel": "Giao diện",
+    "themeAuto": "Tự động",
+    "themeLight": "Sáng",
+    "themeDark": "Ban đêm",
+    "clockFmtLabel": "Định dạng giờ",
+    "clockAuto": "Tự động",
+    "clock24": "24 giờ",
+    "clock12": "12 giờ",
+    "cycleLengthLabel": "Độ dài chu kỳ (phút)",
+    "howTitle": "Cách tính",
+    "howBody1": "Một chu kỳ ngủ trung bình **90 phút**. Thức dậy cuối chu kỳ giúp tỉnh táo hơn.",
+    "howBody2": "Cộng thêm **thời gian vào giấc** (15 phút) cho 3–6 chu kỳ (**5–6 chu kỳ** là lý tưởng).",
+    "disclaimer": "Chỉ mang tính tham khảo hằng ngày, không phải tư vấn y tế.",
+    "backupTitle": "Cài đặt & sao lưu",
+    "backupHint": "Dữ liệu chỉ lưu trên thiết bị này. Xuất hoặc nhập JSON.",
+    "exportJson": "Xuất JSON",
+    "importJson": "Nhập JSON",
+    "resetPrefs": "Đặt lại",
+    "cyclesUnit": "{n} chu kỳ",
+    "optimalTag": "Tối ưu",
+    "fullRestTag": "Đầy đủ",
+    "shortTag": "Ngắn",
+    "minTag": "Tối thiểu",
+    "sleepTotal": "{h}g {m}p",
+    "cycleHintFmt": "{c}p / chu kỳ",
+    "reminderAlertAt": "Nhắc lúc {t}",
+    "reminderAlertNow": "Nhắc đúng lúc {t}",
+    "reminderLiveRunning": "Giữ thẻ này mở",
+    "reminderLiveReached": "Đến giờ chuẩn bị ngủ",
+    "icsTitleBed": "Giờ đi ngủ ({c} chu kỳ)",
+    "icsTitleWake": "Thức dậy ({c} chu kỳ)",
+    "icsDesc": "Tính chu kỳ ngủ: {c} chu kỳ ({h}g {m}p, vào giấc {l}p).",
+    "icsDownloaded": "Đã lưu tệp lịch (.ics).",
+    "shareSummaryWake": "Tính chu kỳ ngủ · Dậy {target} → Ngủ {t} ({c} chu kỳ, {h}g {m}p, {l}p)",
+    "shareSummaryBed": "Tính chu kỳ ngủ · Ngủ {target} → Dậy {t} ({c} chu kỳ, {h}g {m}p, {l}p)",
+    "shareCopied": "Đã sao chép lịch.",
+    "backupExported": "Đã lưu JSON.",
+    "backupImported": "Đã khôi phục.",
+    "backupInvalid": "Tệp không hợp lệ.",
+    "resetDone": "Đã đặt lại mặc định.",
+    "undoLabel": "Hoàn tác",
+    "crashMsg": "Đã xảy ra lỗi.",
+    "crashBtn": "Đặt lại & tải lại",
+    "timelineWakeTitle": "{c} chu kỳ · {h}g {m}p",
+    "timelineBedTitle": "{c} chu kỳ · {h}g {m}p",
+    "inLabel": "sau {h}g {m}p",
+    "tonight": "Tối nay",
+    "tomorrow": "Ngày mai"
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appTitle": "คำนวณรอบการนอน",
+    "modeWake": "เวลาตื่น",
+    "modeBed": "เวลานอน",
+    "modeNow": "นอนตอนนี้",
+    "labelWake": "ต้องการตื่นเวลา",
+    "labelBed": "วางแผนนอนเวลา",
+    "nowLabel": "หากเข้านอนตอนนี้",
+    "nowSub": "อัปเดตทุกนาที",
+    "latencyLabel": "เวลาหลับ",
+    "legendLatency": "เริ่มหลับ",
+    "legendCycle": "รอบ",
+    "legendSelected": "เลือกแล้ว",
+    "resultsWake": "เวลานอนที่แนะนำ",
+    "resultsBed": "เวลาตื่นที่แนะนำ",
+    "resultsHint": "แตะการ์ดเพื่อดูไทม์ไลน์และตั้งเตือน",
+    "reminderTitle": "เตือนเข้านอน",
+    "reminderWakeTitle": "เตือนเวลาตื่น",
+    "leadLabel": "แจ้งเตือน",
+    "lead0": "ตรงเวลา",
+    "lead15": "ก่อน 15 นาที",
+    "lead30": "ก่อน 30 นาที",
+    "repeatDaily": "ทำซ้ำทุกวัน",
+    "chimeEnabled": "เสียงเตือนเบา ๆ (เปิดแท็บ)",
+    "exportIcs": "เพิ่มลงปฏิทิน (.ics)",
+    "timerStart": "เริ่มเตือนสด",
+    "timerStop": "หยุด",
+    "shareBtn": "แชร์",
+    "reminderCaveat": "แท็บอาจหยุดทำงานเมื่อล็อกหน้าจอ แนะนำใช้ปฏิทิน (.ics) เพื่อการแจ้งเตือนที่แน่นอน",
+    "themeLabel": "ธีม",
+    "themeAuto": "อัตโนมัติ",
+    "themeLight": "สว่าง",
+    "themeDark": "กลางคืน",
+    "clockFmtLabel": "รูปแบบเวลา",
+    "clockAuto": "อัตโนมัติ",
+    "clock24": "24 ชม.",
+    "clock12": "12 ชม.",
+    "cycleLengthLabel": "ความยาวรอบ (นาที)",
+    "howTitle": "หลักการคำนวณ",
+    "howBody1": "หนึ่งรอบการนอนเฉลี่ย **90 นาที** การตื่นช่วงจบรอบช่วยให้สดชื่นขึ้น",
+    "howBody2": "บวก **เวลาที่ใช้ในการหลับ** (15 นาที) เพื่อแนะนำ 3–6 รอบ (**5–6 รอบ** กำลังดี)",
+    "disclaimer": "เพื่อการวางแผนทั่วไป ไม่ใช่คำแนะนำทางการแพทย์",
+    "backupTitle": "ตั้งค่าและสำรอง",
+    "backupHint": "ข้อมูลเก็บไว้ในอุปกรณ์นี้เท่านั้น ส่งออกหรือนำเข้า JSON ได้",
+    "exportJson": "ส่งออก JSON",
+    "importJson": "นำเข้า JSON",
+    "resetPrefs": "คืนค่าเริ่มต้น",
+    "cyclesUnit": "{n} รอบ",
+    "optimalTag": "แนะนำ",
+    "fullRestTag": "เต็มอิ่ม",
+    "shortTag": "สั้น",
+    "minTag": "ขั้นต่ำ",
+    "sleepTotal": "{h} ชม. {m} น.",
+    "cycleHintFmt": "{c} น. / รอบ",
+    "reminderAlertAt": "เตือนเวลา {t}",
+    "reminderAlertNow": "เตือนตรง {t}",
+    "reminderLiveRunning": "เปิดแท็บนี้ค้างไว้",
+    "reminderLiveReached": "ได้เวลาเตรียมเข้านอน",
+    "icsTitleBed": "เตือนเข้านอน ({c} รอบ)",
+    "icsTitleWake": "ตื่นนอน ({c} รอบ)",
+    "icsDesc": "คำนวณรอบการนอน: {c} รอบ ({h} ชม. {m} น., เริ่มหลับ {l} น.)",
+    "icsDownloaded": "บันทึกไฟล์ปฏิทิน (.ics) แล้ว",
+    "shareSummaryWake": "คำนวณรอบการนอน · ตื่น {target} → นอน {t} ({c} รอบ, {h}ชม. {m}น., {l}น.)",
+    "shareSummaryBed": "คำนวณรอบการนอน · นอน {target} → ตื่น {t} ({c} รอบ, {h}ชม. {m}น., {l}น.)",
+    "shareCopied": "คัดลอกตารางแล้ว",
+    "backupExported": "บันทึก JSON แล้ว",
+    "backupImported": "กู้คืนค่าแล้ว",
+    "backupInvalid": "ไฟล์ไม่ถูกต้อง",
+    "resetDone": "คืนค่าเริ่มต้นแล้ว",
+    "undoLabel": "เลิกทำ",
+    "crashMsg": "เกิดข้อผิดพลาด",
+    "crashBtn": "รีเซ็ตและโหลดใหม่",
+    "timelineWakeTitle": "{c} รอบ · {h}ชม. {m}น.",
+    "timelineBedTitle": "{c} รอบ · {h}ชม. {m}น.",
+    "inLabel": "อีก {h}ชม. {m}น.",
+    "tonight": "คืนนี้",
+    "tomorrow": "พรุ่งนี้"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'sleep-cycle.language';
+const STATE_KEY = 'sleep-cycle.state';
+const SCHEMA_VERSION = 1;
+const MIN_CYCLE = 80;
+const MAX_CYCLE = 110;
+const MODES = new Set(['wake', 'bed', 'now']);
+const LATENCIES = new Set([10, 15, 20, 30]);
+const LEADS = new Set([0, 15, 30]);
+const CYCLE_LIST = [6, 5, 4, 3];
+const PRESETS_WAKE = ['06:00', '06:30', '07:00', '07:30'];
+const PRESETS_BED = ['22:30', '23:00', '23:30', '00:00'];
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: SCHEMA_VERSION,
+  mode: 'wake',
+  wakeTime: '07:00',
+  bedTime: '23:00',
+  latency: 15,
+  cycleMin: 90,
+  selectedCycles: 5,
+  reminderLead: 15,
+  repeatDaily: false,
+  chimeEnabled: true,
+  theme: 'auto',
+  clockFmt: 'auto'
+});
+
+let state = loadState();
+let currentLang = 'en';
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem('archive:sleep-cycle:v001:' + LANG_KEY)); } catch {}
+
+let liveTimerId = 0;
+let liveTargetMs = 0;
+let liveFired = false;
+let clockIntervalId = 0;
+let toastTimer = 0;
+let undoHandler = null;
+let audioCtx = null;
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(n)));
+}
+
+function isValidTimeStr(v) {
+  return typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v);
+}
+
+function sanitizeState(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    mode: MODES.has(s.mode) ? s.mode : DEFAULT_STATE.mode,
+    wakeTime: isValidTimeStr(s.wakeTime) ? s.wakeTime : DEFAULT_STATE.wakeTime,
+    bedTime: isValidTimeStr(s.bedTime) ? s.bedTime : DEFAULT_STATE.bedTime,
+    latency: LATENCIES.has(Number(s.latency)) ? Number(s.latency) : DEFAULT_STATE.latency,
+    cycleMin: clampInt(s.cycleMin, MIN_CYCLE, MAX_CYCLE, DEFAULT_STATE.cycleMin),
+    selectedCycles: CYCLE_LIST.includes(Number(s.selectedCycles)) ? Number(s.selectedCycles) : DEFAULT_STATE.selectedCycles,
+    reminderLead: LEADS.has(Number(s.reminderLead)) ? Number(s.reminderLead) : DEFAULT_STATE.reminderLead,
+    repeatDaily: Boolean(s.repeatDaily),
+    chimeEnabled: s.chimeEnabled === undefined ? true : Boolean(s.chimeEnabled),
+    theme: ['auto', 'light', 'dark'].includes(s.theme) ? s.theme : 'auto',
+    clockFmt: ['auto', '24h', '12h'].includes(s.clockFmt) ? s.clockFmt : 'auto'
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('archive:sleep-cycle:v001:' + STATE_KEY);
+    if (!raw) return { ...DEFAULT_STATE };
+    const parsed = JSON.parse(raw);
+    return sanitizeState(parsed);
+  } catch {
+    return { ...DEFAULT_STATE };
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem('archive:sleep-cycle:v001:' + STATE_KEY, JSON.stringify(state));
+  } catch {
+    // Private browsing or quota full; keep running in memory.
+  }
+}
+
+function applyHashParams() {
+  const rawHash = location.hash ? location.hash.slice(1) : '';
+  if (!rawHash) return;
+  const params = new URLSearchParams(rawHash);
+  const mode = params.get('mode');
+  if (mode && MODES.has(mode)) state.mode = mode;
+  const time = params.get('time');
+  if (isValidTimeStr(time)) {
+    if (state.mode === 'bed') state.bedTime = time;
+    else state.wakeTime = time;
+  }
+  const lat = Number(params.get('latency'));
+  if (LATENCIES.has(lat)) state.latency = lat;
+  const cyc = Number(params.get('cycles'));
+  if (CYCLE_LIST.includes(cyc)) state.selectedCycles = cyc;
+}
+
+function parseMinutes(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function modDay(mins) {
+  return ((mins % 1440) + 1440) % 1440;
+}
+
+function fmt2(n) {
+  return String(Math.floor(Math.max(0, n))).padStart(2, '0');
+}
+
+function formatClock(totalMins, lang) {
+  const mins = modDay(Math.round(totalMins));
+  const h24 = Math.floor(mins / 60);
+  const m = mins % 60;
+  let use12 = false;
+  if (state.clockFmt === '12h') use12 = true;
+  else if (state.clockFmt === '24h') use12 = false;
+  else use12 = /^en-US/i.test(navigator.languages?.[0] || navigator.language || '') || lang === 'en';
+
+  if (!use12) return `${fmt2(h24)}:${fmt2(m)}`;
+  const period = h24 >= 12 ? 'PM' : 'AM';
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${fmt2(m)} ${period}`;
+}
+
+function formatPlain24(totalMins) {
+  const mins = modDay(Math.round(totalMins));
+  return `${fmt2(Math.floor(mins / 60))}:${fmt2(mins % 60)}`;
+}
+
+function fmtTemplate(str, vars) {
+  return String(str || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k) =>
+    Object.hasOwn(vars, k) ? String(vars[k]) : `{${k}}`
+  );
+}
+
+function setFormattedBold(node, text) {
+  node.replaceChildren();
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      node.append(strong);
+    } else if (part) {
+      node.append(document.createTextNode(part));
+    }
+  }
+}
+
+function t(key, vars) {
+  const dict = messages[currentLang] || messages.en;
+  const raw = dict[key] ?? messages.en[key] ?? key;
+  return vars ? fmtTemplate(raw, vars) : raw;
+}
+
+function applyTheme() {
+  const root = document.documentElement;
+  if (state.theme === 'dark') root.setAttribute('data-theme', 'dark');
+  else if (state.theme === 'light') root.setAttribute('data-theme', 'light');
+  else root.removeAttribute('data-theme');
+}
+
+function showToast(message, durationMs = 1800, onUndo = null) {
+  const toast = el('toast');
+  const toastText = el('toastText');
+  const toastUndo = el('toastUndo');
+  if (!toast || !toastText) return;
+  clearTimeout(toastTimer);
+  undoHandler = onUndo;
+  toastText.textContent = String(message ?? '');
+  if (toastUndo) {
+    toastUndo.hidden = !onUndo;
+    toastUndo.textContent = t('undoLabel');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+function hideToast() {
+  const toast = el('toast');
+  if (!toast) return;
+  toast.classList.remove('show');
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+  undoHandler = null;
+}
+
+function getNowMinutes() {
+  const d = new Date();
+  return d.getHours() * 60 + d.getMinutes();
+}
+
+function getAnchorMinutes() {
+  if (state.mode === 'wake') return parseMinutes(state.wakeTime);
+  if (state.mode === 'bed') return parseMinutes(state.bedTime);
+  return getNowMinutes();
+}
+
+function computeOptions() {
+  const anchor = getAnchorMinutes();
+  const nowMin = getNowMinutes();
+  return CYCLE_LIST.map(cycles => {
+    const sleepMins = cycles * state.cycleMin;
+    const totalMins = sleepMins + state.latency;
+    const resultMins = state.mode === 'wake' ? modDay(anchor - totalMins) : modDay(anchor + totalMins);
+    const hours = Math.floor(sleepMins / 60);
+    const mins = sleepMins % 60;
+    let deltaFromNow = modDay(resultMins - nowMin);
+    if (deltaFromNow === 0) deltaFromNow = 1440;
+    const relTag = resultMins >= nowMin ? t('tonight') : t('tomorrow');
+    return {
+      cycles,
+      sleepMins,
+      totalMins,
+      resultMins,
+      hours,
+      mins,
+      deltaFromNow,
+      relTag
+    };
+  });
+}
+
+function tagForCycles(cycles) {
+  if (cycles === 5) return { text: t('optimalTag'), optimal: true };
+  if (cycles === 6) return { text: t('fullRestTag'), optimal: true };
+  if (cycles === 4) return { text: t('shortTag'), optimal: false };
+  return { text: t('minTag'), optimal: false };
+}
+
+function renderPresets() {
+  const row = el('presetRow');
+  const list = state.mode === 'bed' ? PRESETS_BED : PRESETS_WAKE;
+  const active = state.mode === 'bed' ? state.bedTime : state.wakeTime;
+  row.replaceChildren();
+  for (const val of list) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn' + (val === active ? ' is-active' : '');
+    btn.textContent = formatClock(parseMinutes(val), currentLang);
+    btn.dataset.preset = val;
+    btn.onclick = () => {
+      if (state.mode === 'bed') state.bedTime = val;
+      else state.wakeTime = val;
+      el('timeInput').value = val;
+      saveState();
+      renderAll();
+    };
+    row.append(btn);
+  }
+}
+
+function svgEl(tag, attrs = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  return node;
+}
+
+function renderTimeline(selected) {
+  const svg = el('cycleSvg');
+  if (!svg) return;
+  svg.replaceChildren();
+
+  const W = 600;
+  const H = 96;
+  const padX = 14;
+  const innerW = W - padX * 2;
+  const trackY = 58;
+  const maxCycles = 6;
+  const maxSpan = state.latency + maxCycles * state.cycleMin;
+  const xAt = min => padX + (min / maxSpan) * innerW;
+
+  const anchor = getAnchorMinutes();
+  const startMin = state.mode === 'wake' ? selected.resultMins : anchor;
+  const endMin = state.mode === 'wake' ? anchor : selected.resultMins;
+
+  el('timelineTitle').textContent = fmtTemplate(
+    state.mode === 'wake' ? t('timelineWakeTitle') : t('timelineBedTitle'),
+    { c: selected.cycles, h: selected.hours, m: selected.mins }
+  );
+  el('timelineRange').textContent = `${formatClock(startMin, currentLang)} → ${formatClock(endMin, currentLang)}`;
+
+  // Background baseline
+  svg.append(svgEl('line', {
+    x1: padX, y1: trackY, x2: W - padX, y2: trackY,
+    stroke: 'var(--line)', 'stroke-width': 2
+  }));
+
+  // Wind-down / latency segment
+  const latX2 = xAt(state.latency);
+  svg.append(svgEl('rect', {
+    x: padX, y: trackY - 12, width: Math.max(8, latX2 - padX), height: 12, rx: 4,
+    fill: 'none', stroke: 'var(--ink-soft)', 'stroke-width': 1.5, 'stroke-dasharray': '3 3'
+  }));
+
+  // 6 cycle wave blocks
+  for (let i = 1; i <= maxCycles; i++) {
+    const mStart = state.latency + (i - 1) * state.cycleMin;
+    const mEnd = mStart + state.cycleMin;
+    const x1 = xAt(mStart) + 1.5;
+    const x2 = xAt(mEnd) - 1.5;
+    const segW = x2 - x1;
+    const active = i <= selected.cycles;
+    const isEnd = i === selected.cycles;
+
+    // Gentle arch representing light → deep → REM return
+    const peakY = trackY - (active ? 32 : 24);
+    const d = `M ${x1.toFixed(1)} ${trackY} Q ${(x1 + segW * 0.28).toFixed(1)} ${(peakY + 4).toFixed(1)} ${(x1 + segW * 0.5).toFixed(1)} ${peakY.toFixed(1)} Q ${(x1 + segW * 0.72).toFixed(1)} ${(peakY + 4).toFixed(1)} ${x2.toFixed(1)} ${trackY} Z`;
+    svg.append(svgEl('path', {
+      d,
+      fill: active ? 'var(--accent)' : 'var(--line)',
+      'fill-opacity': active ? (isEnd ? 0.42 : 0.28) : 0.45,
+      stroke: active ? 'var(--accent)' : 'var(--ink-soft)',
+      'stroke-opacity': active ? 0.85 : 0.32,
+      'stroke-width': active ? 1.8 : 1
+    }));
+
+    // Cycle index label
+    const lbl = svgEl('text', {
+      x: (x1 + segW / 2).toFixed(1),
+      y: trackY + 20,
+      'text-anchor': 'middle',
+      fill: active ? 'var(--ink)' : 'var(--ink-soft)',
+      'font-size': 12,
+      'font-weight': active ? 700 : 500
+    });
+    lbl.textContent = String(i);
+    svg.append(lbl);
+
+    // Highlight marker at optimal wake window end of selected cycle
+    if (isEnd) {
+      svg.append(svgEl('circle', {
+        cx: x2.toFixed(1), cy: trackY, r: 5.5,
+        fill: 'var(--accent)', stroke: 'var(--surface)', 'stroke-width': 2
+      }));
+      const endTag = svgEl('text', {
+        x: Math.min(W - padX - 4, Math.max(padX + 20, x2)).toFixed(1),
+        y: 16,
+        'text-anchor': i === 6 ? 'end' : 'middle',
+        fill: 'var(--accent)',
+        'font-size': 12,
+        'font-weight': 700
+      });
+      endTag.textContent = formatClock(endMin, currentLang);
+      svg.append(endTag);
+    }
+  }
+}
+
+function getAlertMinutes(selected) {
+  return modDay(selected.resultMins - state.reminderLead);
+}
+
+function nextOccurrenceDate(totalMins) {
+  const now = new Date();
+  const target = new Date(now);
+  const mins = modDay(totalMins);
+  target.setHours(Math.floor(mins / 60), mins % 60, 0, 0);
+  if (target.getTime() <= now.getTime() + 10000) {
+    target.setDate(target.getDate() + 1);
+  }
+  return target;
+}
+
+function renderReminder(selected) {
+  const isWakeMode = state.mode === 'wake';
+  el('reminderKicker').textContent = isWakeMode ? t('reminderTitle') : t('reminderWakeTitle');
+  el('reminderText').textContent = formatClock(selected.resultMins, currentLang);
+  const alertMins = getAlertMinutes(selected);
+  const alertStr = formatClock(alertMins, currentLang);
+  el('reminderNote').textContent = state.reminderLead === 0
+    ? t('reminderAlertNow', { t: alertStr })
+    : t('reminderAlertAt', { t: alertStr });
+  el('reminderLead').value = String(state.reminderLead);
+  el('repeatDaily').checked = state.repeatDaily;
+  el('chimeEnabled').checked = state.chimeEnabled;
+  el('toggleTimer').textContent = liveTimerId ? t('timerStop') : t('timerStart');
+  el('toggleTimer').classList.toggle('is-running', Boolean(liveTimerId));
+}
+
+function renderResults(options) {
+  const grid = el('resultsGrid');
+  grid.replaceChildren();
+  el('resultsTitle').textContent = state.mode === 'wake' ? t('resultsWake') : t('resultsBed');
+
+  for (const opt of options) {
+    const isSelected = opt.cycles === state.selectedCycles;
+    const tag = tagForCycles(opt.cycles);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'result-card' + (isSelected ? ' is-selected' : '');
+    btn.setAttribute('role', 'radio');
+    btn.setAttribute('aria-checked', String(isSelected));
+    btn.dataset.cycles = String(opt.cycles);
+
+    const top = document.createElement('div');
+    top.className = 'result-card-top';
+    const badge = document.createElement('span');
+    badge.className = 'cycle-badge';
+    badge.textContent = t('cyclesUnit', { n: opt.cycles });
+    const q = document.createElement('span');
+    q.className = 'quality-tag' + (tag.optimal ? ' is-optimal' : '');
+    q.textContent = tag.text;
+    top.append(badge, q);
+
+    const timeEl = document.createElement('strong');
+    timeEl.className = 'result-time';
+    timeEl.setAttribute('dir', 'ltr');
+    timeEl.textContent = formatClock(opt.resultMins, currentLang);
+
+    const meta = document.createElement('span');
+    meta.className = 'result-meta';
+    const totalStr = t('sleepTotal', { h: opt.hours, m: opt.mins });
+    if (state.mode === 'now') {
+      meta.textContent = totalStr;
+    } else if (state.mode === 'wake') {
+      meta.textContent = `${totalStr} · ${opt.relTag}`;
+    } else {
+      meta.textContent = `${totalStr} · ${t('inLabel', { h: Math.floor(opt.totalMins / 60), m: opt.totalMins % 60 })}`;
+    }
+
+    btn.append(top, timeEl, meta);
+    btn.onclick = () => {
+      state.selectedCycles = opt.cycles;
+      saveState();
+      if (liveTimerId) stopLiveTimer();
+      renderAll();
+    };
+    grid.append(btn);
+  }
+}
+
+function renderModeControls() {
+  for (const btn of document.querySelectorAll('.mode-btn')) {
+    const active = btn.dataset.mode === state.mode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  const isNow = state.mode === 'now';
+  el('timePanel').hidden = isNow;
+  el('nowPanel').hidden = !isNow;
+  el('cycleHint').textContent = t('cycleHintFmt', { c: state.cycleMin });
+
+  if (isNow) {
+    el('nowClock').textContent = formatClock(getNowMinutes(), currentLang);
+    el('nowSub').textContent = t('nowSub');
+  } else {
+    el('timeLabel').textContent = state.mode === 'wake' ? t('labelWake') : t('labelBed');
+    el('timeInput').value = state.mode === 'wake' ? state.wakeTime : state.bedTime;
+    renderPresets();
+  }
+
+  for (const pill of document.querySelectorAll('.pill-btn')) {
+    pill.classList.toggle('is-active', Number(pill.dataset.latency) === state.latency);
+  }
+}
+
+function renderAll() {
+  applyTheme();
+  renderModeControls();
+  const options = computeOptions();
+  const selected = options.find(o => o.cycles === state.selectedCycles) || options[1];
+  renderResults(options);
+  renderTimeline(selected);
+  renderReminder(selected);
+  el('themeSelect').value = state.theme;
+  el('clockFmt').value = state.clockFmt;
+  el('cycleMinInput').value = String(state.cycleMin);
+}
+
+// RFC 5545 .ics calendar export with VALARM (works 100% offline on iOS/Android/Desktop)
+function toIcsUtc(date) {
+  return date.getUTCFullYear() +
+    fmt2(date.getUTCMonth() + 1) +
+    fmt2(date.getUTCDate()) + 'T' +
+    fmt2(date.getUTCHours()) +
+    fmt2(date.getUTCMinutes()) +
+    fmt2(date.getUTCSeconds()) + 'Z';
+}
+
+function toIcsLocal(date) {
+  return date.getFullYear() +
+    fmt2(date.getMonth() + 1) +
+    fmt2(date.getDate()) + 'T' +
+    fmt2(date.getHours()) +
+    fmt2(date.getMinutes()) + '00';
+}
+
+function escapeIcsText(str) {
+  return String(str || '').replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.setAttribute('href', url);
+  a.setAttribute('download', filename);
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function exportIcsFile() {
+  const options = computeOptions();
+  const selected = options.find(o => o.cycles === state.selectedCycles) || options[1];
+  const start = nextOccurrenceDate(selected.resultMins);
+  const end = new Date(start.getTime() + 15 * 60000);
+  const stamp = toIcsUtc(new Date());
+  const uid = `sleep-cycle-${start.getTime()}-${selected.cycles}@taione.local`;
+  const title = state.mode === 'wake'
+    ? t('icsTitleBed', { c: selected.cycles })
+    : t('icsTitleWake', { c: selected.cycles });
+  const desc = t('icsDesc', { c: selected.cycles, h: selected.hours, m: selected.mins, l: state.latency });
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//TaiOne//Sleep Cycle Calc//EN',
+    'CALSCALE:GREGORIAN',
+    'BEGIN:VEVENT',
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${toIcsLocal(start)}`,
+    `DTEND:${toIcsLocal(end)}`,
+    `SUMMARY:${escapeIcsText(title)}`,
+    `DESCRIPTION:${escapeIcsText(desc)}`
+  ];
+  if (state.repeatDaily) lines.push('RRULE:FREQ=DAILY');
+  lines.push(
+    'BEGIN:VALARM',
+    `TRIGGER:-PT${state.reminderLead}M`,
+    'ACTION:DISPLAY',
+    `DESCRIPTION:${escapeIcsText(title)}`,
+    'END:VALARM',
+    'END:VEVENT',
+    'END:VCALENDAR'
+  );
+  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  triggerBlobDownload(blob, `sleep-cycle-${formatPlain24(selected.resultMins).replace(':', '')}.ics`);
+  showToast(t('icsDownloaded'));
+}
+
+// Gentle Web Audio chime (created on demand, closed cleanly)
+function playSoftChime() {
+  if (!state.chimeEnabled) return;
+  try {
+    const AudioCtor = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtor) return;
+    if (audioCtx) {
+      try { audioCtx.close(); } catch {}
+    }
+    audioCtx = new AudioCtor();
+    const ctx = audioCtx;
+    const now = ctx.currentTime;
+    const notes = [523.25, 659.25];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.28);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.28);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.28 + 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.28 + 0.9);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.28);
+      osc.stop(now + i * 0.28 + 0.95);
+    });
+    setTimeout(() => {
+      if (audioCtx === ctx) {
+        try { ctx.close(); } catch {}
+        audioCtx = null;
+      }
+    }, 1500);
+  } catch {
+    // Ignore autoplay restriction errors.
+  }
+}
+
+function stopLiveTimer() {
+  if (liveTimerId) {
+    clearInterval(liveTimerId);
+    liveTimerId = 0;
+  }
+  liveTargetMs = 0;
+  liveFired = false;
+  if (audioCtx) {
+    try { audioCtx.close(); } catch {}
+    audioCtx = null;
+  }
+  el('liveBanner').hidden = true;
+  el('toggleTimer').textContent = t('timerStart');
+  el('toggleTimer').classList.remove('is-running');
+}
+
+function tickLiveTimer() {
+  const remainingMs = liveTargetMs - Date.now();
+  if (remainingMs <= 0) {
+    el('liveCountdown').textContent = '00:00:00';
+    el('liveStatusText').textContent = t('reminderLiveReached');
+    if (!liveFired) {
+      liveFired = true;
+      playSoftChime();
+      showToast(t('reminderLiveReached'), 4000);
+    }
+    return;
+  }
+  const totalSec = Math.ceil(remainingMs / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  el('liveCountdown').textContent = `${fmt2(h)}:${fmt2(m)}:${fmt2(s)}`;
+  el('liveStatusText').textContent = t('reminderLiveRunning');
+}
+
+function toggleLiveTimer() {
+  if (liveTimerId) {
+    stopLiveTimer();
+    return;
+  }
+  const options = computeOptions();
+  const selected = options.find(o => o.cycles === state.selectedCycles) || options[1];
+  const alertDate = nextOccurrenceDate(getAlertMinutes(selected));
+  liveTargetMs = alertDate.getTime();
+  liveFired = false;
+  el('liveBanner').hidden = false;
+  el('toggleTimer').textContent = t('timerStop');
+  el('toggleTimer').classList.add('is-running');
+  tickLiveTimer();
+  liveTimerId = setInterval(tickLiveTimer, 1000);
+}
+
+// Share schedule summary + deep link (R053 + R102)
+function buildSharePayload() {
+  const options = computeOptions();
+  const selected = options.find(o => o.cycles === state.selectedCycles) || options[1];
+  const targetStr = formatClock(getAnchorMinutes(), currentLang);
+  const resStr = formatClock(selected.resultMins, currentLang);
+  const summary = state.mode === 'wake'
+    ? t('shareSummaryWake', { target: targetStr, t: resStr, c: selected.cycles, h: selected.hours, m: selected.mins, l: state.latency })
+    : t('shareSummaryBed', { target: targetStr, t: resStr, c: selected.cycles, h: selected.hours, m: selected.mins, l: state.latency });
+  const hash = new URLSearchParams({
+    mode: state.mode,
+    time: state.mode === 'bed' ? state.bedTime : state.wakeTime,
+    latency: String(state.latency),
+    cycles: String(selected.cycles)
+  }).toString();
+  const shareUrl = location.protocol === 'file:' ? '' : `${location.origin}${location.pathname}#${hash}`;
+  return { summary, shareUrl, fullText: shareUrl ? `${summary}\n${shareUrl}` : summary };
+}
+
+async function copyFallback(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      showToast(t('shareCopied'));
+      return true;
+    }
+  } catch {
+    // Fallback below.
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.append(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    if (ok) {
+      showToast(t('shareCopied'));
+      return true;
+    }
+  } catch {}
+  showToast(text.slice(0, 80));
+  return false;
+}
+
+async function shareSchedule() {
+  const { summary, shareUrl, fullText } = buildSharePayload();
+  if (typeof navigator.share === 'function' && shareUrl) {
+    try {
+      await navigator.share({ title: t('appTitle'), text: summary, url: shareUrl });
+      return;
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
+  }
+  await copyFallback(fullText);
+}
+
+// JSON backup / restore / reset with Undo
+function exportJsonBackup() {
+  const payload = JSON.stringify({ app: 'sleep-cycle', exportedAt: new Date().toISOString(), state }, null, 2);
+  const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+  triggerBlobDownload(blob, 'sleep-cycle-backup.json');
+  showToast(t('backupExported'));
+}
+
+function importJsonBackup(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || ''));
+      const candidate = parsed?.state && typeof parsed.state === 'object' ? parsed.state : parsed;
+      if (!candidate || typeof candidate !== 'object') throw Error('Invalid');
+      state = sanitizeState(candidate);
+      saveState();
+      renderAll();
+      showToast(t('backupImported'));
+    } catch {
+      showToast(t('backupInvalid'), 2800);
+    }
+  };
+  reader.onerror = () => showToast(t('backupInvalid'), 2800);
+  reader.readAsText(file, 'utf-8');
+}
+
+function resetDefaults() {
+  const previous = { ...state };
+  state = { ...DEFAULT_STATE };
+  saveState();
+  stopLiveTimer();
+  renderAll();
+  showToast(t('resetDone'), 4500, () => {
+    state = sanitizeState(previous);
+    saveState();
+    renderAll();
+  });
+}
+
+// Localization wiring
+const language = el('language');
+const dialog = el('helpDialog');
+
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function translate() {
+  currentLang = choice || detectLanguage(navigator.languages, navigator.language);
+  const dict = messages[currentLang] || messages.en;
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.title = dict.appTitle;
+  language.options[0].textContent = dict.auto;
+  language.value = choice || 'auto';
+  el('language').setAttribute('aria-label', dict.language);
+  el('help').setAttribute('aria-label', dict.help);
+  el('close').setAttribute('aria-label', dict.close);
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    const val = dict[key];
+    if (typeof val !== 'string') continue;
+    if (key === 'howBody1' || key === 'howBody2') setFormattedBold(node, val);
+    else node.textContent = val;
+  }
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'sleep-cycle', v: ver, lang: currentLang });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  el('crashMessage').textContent = t('crashMsg');
+  el('crashReset').textContent = t('crashBtn');
+  renderAll();
+}
+
+// Global error escape hatch
+function showCrashBanner() {
+  const banner = el('crashBanner');
+  if (!banner) return;
+  el('crashMessage').textContent = t('crashMsg');
+  el('crashReset').textContent = t('crashBtn');
+  banner.hidden = false;
+}
+
+window.addEventListener('error', () => showCrashBanner());
+window.addEventListener('unhandledrejection', () => showCrashBanner());
+
+el('crashReset').onclick = () => {
+  try { localStorage.removeItem('archive:sleep-cycle:v001:' + STATE_KEY); } catch {}
+  state = { ...DEFAULT_STATE };
+  el('crashBanner').hidden = true;
+  renderAll();
+};
+
+// Event wiring
+el('version').textContent = RELEASE;
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem('archive:sleep-cycle:v001:' + LANG_KEY, choice);
+    else localStorage.removeItem('archive:sleep-cycle:v001:' + LANG_KEY);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+el('toastUndo').onclick = () => {
+  const fn = undoHandler;
+  hideToast();
+  if (typeof fn === 'function') fn();
+};
+
+for (const btn of document.querySelectorAll('.mode-btn')) {
+  btn.onclick = () => {
+    state.mode = btn.dataset.mode;
+    saveState();
+    if (liveTimerId) stopLiveTimer();
+    renderAll();
+  };
+}
+
+el('timeInput').addEventListener('input', () => {
+  const v = el('timeInput').value;
+  if (!isValidTimeStr(v)) return;
+  if (state.mode === 'bed') state.bedTime = v;
+  else state.wakeTime = v;
+  saveState();
+  renderAll();
+});
+
+function nudgeTime(delta) {
+  const key = state.mode === 'bed' ? 'bedTime' : 'wakeTime';
+  const next = formatPlain24(parseMinutes(state[key]) + delta);
+  state[key] = next;
+  el('timeInput').value = next;
+  saveState();
+  renderAll();
+}
+el('stepDown').onclick = () => nudgeTime(-15);
+el('stepUp').onclick = () => nudgeTime(15);
+
+for (const pill of document.querySelectorAll('.pill-btn')) {
+  pill.onclick = () => {
+    const v = Number(pill.dataset.latency);
+    if (!LATENCIES.has(v)) return;
+    state.latency = v;
+    saveState();
+    renderAll();
+  };
+}
+
+el('reminderLead').onchange = () => {
+  const v = Number(el('reminderLead').value);
+  if (!LEADS.has(v)) return;
+  state.reminderLead = v;
+  saveState();
+  if (liveTimerId) stopLiveTimer();
+  renderAll();
+};
+
+el('repeatDaily').onchange = () => {
+  state.repeatDaily = el('repeatDaily').checked;
+  saveState();
+};
+
+el('chimeEnabled').onchange = () => {
+  state.chimeEnabled = el('chimeEnabled').checked;
+  saveState();
+};
+
+el('exportIcs').onclick = exportIcsFile;
+el('toggleTimer').onclick = toggleLiveTimer;
+el('shareBtn').onclick = shareSchedule;
+
+el('themeSelect').onchange = () => {
+  state.theme = el('themeSelect').value;
+  saveState();
+  applyTheme();
+};
+
+el('clockFmt').onchange = () => {
+  state.clockFmt = el('clockFmt').value;
+  saveState();
+  renderAll();
+};
+
+el('cycleMinInput').onchange = () => {
+  state.cycleMin = clampInt(el('cycleMinInput').value, MIN_CYCLE, MAX_CYCLE, 90);
+  el('cycleMinInput').value = String(state.cycleMin);
+  saveState();
+  renderAll();
+};
+
+el('exportJson').onclick = exportJsonBackup;
+el('importJson').onchange = e => {
+  importJsonBackup(e.target.files?.[0]);
+  e.target.value = '';
+};
+el('resetPrefs').onclick = resetDefaults;
+
+document.addEventListener('keydown', event => {
+  if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+  const tag = event.target?.tagName;
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+  if (event.key === '?' && !dialog.open) {
+    event.preventDefault();
+    dialog.showModal();
+  }
+});
+
+// Keep "Sleep now" clock fresh every 30s with proper cleanup
+clockIntervalId = setInterval(() => {
+  if (state.mode === 'now') renderAll();
+}, 30000);
+
+window.addEventListener('pagehide', () => {
+  if (clockIntervalId) { clearInterval(clockIntervalId); clockIntervalId = 0; }
+  if (liveTimerId) { clearInterval(liveTimerId); liveTimerId = 0; }
+  if (audioCtx) {
+    try { audioCtx.close(); } catch {}
+    audioCtx = null;
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') {
+    if (state.mode === 'now') renderAll();
+    if (liveTimerId) tickLiveTimer();
+  }
+});
+
+window.addEventListener('hashchange', () => {
+  if (!location.hash) return;
+  applyHashParams();
+  if (liveTimerId) stopLiveTimer();
+  renderAll();
+});
+
+// Initial boot
+applyHashParams();
+translate();
+</script>
+<script>
+(function enableDownload() {
+  if (!/^https?:$/.test(location.protocol)) return;
+  const link = document.createElement('a');
+  link.href = location.pathname;
+  link.download = 'sleep-cycle-' + RELEASE + '.html';
+  link.dataset.text = 'download';
+  link.textContent = messages[document.documentElement.lang].download;
+  document.querySelector('dialog footer')?.prepend(link);
+  document.addEventListener('keydown',event=>{
+    if (event.defaultPrevented || !event.cancelable || event.altKey || event.shiftKey ||
+        event.ctrlKey===event.metaKey || event.key.toLowerCase()!=='s') return;
+    event.preventDefault();
+    if (!event.repeat) link.click();
+  });
+})();
+</script>
+</body>
+</html>

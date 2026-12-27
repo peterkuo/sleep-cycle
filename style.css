@@ -64,6 +64,7 @@
 
 * { box-sizing: border-box; }
 
+[hidden] { display: none !important; }
 html, body {
   margin: 0;
   padding: 0;
@@ -895,6 +896,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   pointer-events: none;
   transition: opacity 0.16s ease;
 }
+#toast:not(:popover-open):not(.show) { display: none; }
 #toast:popover-open, #toast.show {
   opacity: 1;
   pointer-events: auto;
