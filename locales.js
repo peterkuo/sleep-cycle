@@ -106,7 +106,8 @@ const messages = {
     "timelineBedTitle": "{c} cycles · {h}h {m}m",
     "inLabel": "in {h}h {m}m",
     "tonight": "Tonight",
-    "tomorrow": "Tomorrow"
+    "tomorrow": "Tomorrow",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -213,7 +214,8 @@ const messages = {
     "timelineBedTitle": "{c} 週期 · {h}h {m}m",
     "inLabel": "約 {h}h {m}m 後",
     "tonight": "今晚",
-    "tomorrow": "明日"
+    "tomorrow": "明日",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -320,7 +322,8 @@ const messages = {
     "timelineBedTitle": "{c} 周期 · {h}h {m}m",
     "inLabel": "约 {h}h {m}m 后",
     "tonight": "今晚",
-    "tomorrow": "明日"
+    "tomorrow": "明日",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -427,7 +430,8 @@ const messages = {
     "timelineBedTitle": "{c}周期 · {h}h {m}m",
     "inLabel": "{h}h {m}m 後",
     "tonight": "今夜",
-    "tomorrow": "明日"
+    "tomorrow": "明日",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -534,7 +538,8 @@ const messages = {
     "timelineBedTitle": "{c}주기 · {h}h {m}m",
     "inLabel": "{h}h {m}m 후",
     "tonight": "오늘 밤",
-    "tomorrow": "내일"
+    "tomorrow": "내일",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -641,7 +646,8 @@ const messages = {
     "timelineBedTitle": "{c} ciclos · {h}h {m}m",
     "inLabel": "en {h}h {m}m",
     "tonight": "Esta noche",
-    "tomorrow": "Mañana"
+    "tomorrow": "Mañana",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -748,7 +754,8 @@ const messages = {
     "timelineBedTitle": "{c} ciclos · {h}h {m}m",
     "inLabel": "em {h}h {m}m",
     "tonight": "Hoje",
-    "tomorrow": "Amanhã"
+    "tomorrow": "Amanhã",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -855,7 +862,8 @@ const messages = {
     "timelineBedTitle": "{c} cycles · {h}h {m}m",
     "inLabel": "dans {h}h {m}m",
     "tonight": "Ce soir",
-    "tomorrow": "Demain"
+    "tomorrow": "Demain",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -962,7 +970,8 @@ const messages = {
     "timelineBedTitle": "{c} Zyklen · {h}h {m}m",
     "inLabel": "in {h}h {m}m",
     "tonight": "Heute",
-    "tomorrow": "Morgen"
+    "tomorrow": "Morgen",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -1069,7 +1078,8 @@ const messages = {
     "timelineBedTitle": "{c} cicli · {h}h {m}m",
     "inLabel": "tra {h}h {m}m",
     "tonight": "Stasera",
-    "tomorrow": "Domani"
+    "tomorrow": "Domani",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -1176,7 +1186,8 @@ const messages = {
     "timelineBedTitle": "{c} циклов · {h}ч {m}м",
     "inLabel": "через {h}ч {m}м",
     "tonight": "Сегодня",
-    "tomorrow": "Завтра"
+    "tomorrow": "Завтра",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -1283,7 +1294,8 @@ const messages = {
     "timelineBedTitle": "{c} döngü · {h}s {m}d",
     "inLabel": "{h}s {m}d sonra",
     "tonight": "Bu gece",
-    "tomorrow": "Yarın"
+    "tomorrow": "Yarın",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -1390,7 +1402,8 @@ const messages = {
     "timelineBedTitle": "{c} دورات · {h}س {m}د",
     "inLabel": "بعد {h}س {m}د",
     "tonight": "الليلة",
-    "tomorrow": "غدًا"
+    "tomorrow": "غدًا",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1497,7 +1510,8 @@ const messages = {
     "timelineBedTitle": "{c} चक्र · {h}h {m}m",
     "inLabel": "{h}h {m}m में",
     "tonight": "आज रात",
-    "tomorrow": "कल"
+    "tomorrow": "कल",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1604,7 +1618,8 @@ const messages = {
     "timelineBedTitle": "{c} চক্র · {h}h {m}m",
     "inLabel": "{h}h {m}m পরে",
     "tonight": "আজ রাত",
-    "tomorrow": "আগামীকাল"
+    "tomorrow": "আগামীকাল",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1711,7 +1726,8 @@ const messages = {
     "timelineBedTitle": "{c} siklus · {h}j {m}m",
     "inLabel": "{h}j {m}m lagi",
     "tonight": "Malam ini",
-    "tomorrow": "Besok"
+    "tomorrow": "Besok",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1818,7 +1834,8 @@ const messages = {
     "timelineBedTitle": "{c} chu kỳ · {h}g {m}p",
     "inLabel": "sau {h}g {m}p",
     "tonight": "Tối nay",
-    "tomorrow": "Ngày mai"
+    "tomorrow": "Ngày mai",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1925,7 +1942,8 @@ const messages = {
     "timelineBedTitle": "{c} รอบ · {h}ชม. {m}น.",
     "inLabel": "อีก {h}ชม. {m}น.",
     "tonight": "คืนนี้",
-    "tomorrow": "พรุ่งนี้"
+    "tomorrow": "พรุ่งนี้",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
